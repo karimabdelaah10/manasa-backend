@@ -408,6 +408,28 @@ class PeopleTest extends TestCase
         $this->actingAs($a)->get('/dashboard/students')->assertSee('أحمد محمود');
     }
 
+    public function test_creating_a_family_from_the_dashboard_needs_a_country(): void
+    {
+        $sa = $this->superAdmin();
+
+        $data = $this->studentForm();
+        unset($data['owner']['country_id']);
+        $this->actingAs($sa)->post('/dashboard/students', $data)->assertSessionHasErrors('owner.country_id');
+        $this->assertSame(0, User::where('phone', '01234567890')->count());
+    }
+
+    public function test_the_family_page_shows_a_notice_when_the_owner_has_no_country(): void
+    {
+        $sa = $this->superAdmin();
+        $old = User::factory()->create(['country_id' => null]);
+        $old->assignRole('student');
+
+        $this->actingAs($sa)->get("/dashboard/students/$old->id")->assertOk()->assertSee('لازم تحدد دولة صاحب الحساب');
+
+        $old->update(['country_id' => $this->egypt->id]);
+        $this->actingAs($sa)->get("/dashboard/students/$old->id")->assertOk()->assertDontSee('لازم تحدد دولة صاحب الحساب');
+    }
+
     public function test_the_student_form_reuses_the_sites_rules(): void
     {
         $sa = $this->superAdmin();

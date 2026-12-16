@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\V1\ApplicationController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\CountryController;
+use App\Http\Middleware\EnsureActiveAccount;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function () {
@@ -11,9 +12,14 @@ Route::prefix('v1')->group(function () {
     Route::get('countries', [CountryController::class, 'index']);
 
     Route::middleware('auth:api')->group(function () {
-        Route::get('auth/me', [AuthController::class, 'me']);
-        Route::post('auth/refresh', [AuthController::class, 'refresh']);
+        // logout stays outside the active check: a suspended user can still sign out
         Route::post('auth/logout', [AuthController::class, 'logout']);
+
+        // every other authenticated call needs an active account (put new API routes here)
+        Route::middleware(EnsureActiveAccount::class)->group(function () {
+            Route::get('auth/me', [AuthController::class, 'me']);
+            Route::post('auth/refresh', [AuthController::class, 'refresh']);
+        });
     });
 
     Route::middleware('throttle:5,1')->group(function () {

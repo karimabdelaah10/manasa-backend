@@ -22,7 +22,7 @@ class DashboardTest extends TestCase
     {
         $this->postJson('/api/v1/applications/student', [
             'for' => 'child',
-            'owner' => ['name' => 'سارة', 'phone' => '01222222222', 'country_code' => '+20', 'password' => 'secret123', 'password_confirmation' => 'secret123'],
+            'owner' => ['name' => 'سارة', 'phone' => '01222222222', 'country_code' => '+20', 'country_id' => \App\Models\Country::where('iso2', 'EG')->value('id'), 'password' => 'secret123', 'password_confirmation' => 'secret123'],
             'children' => [['name' => 'عمر', 'age' => 9, 'gender' => 'male', 'memorized_juz' => 2,
                 'preferences' => ['type' => 'individual', 'teacher_gender' => 'male', 'days' => [0], 'times' => ['noon']]]],
             'agree' => true,

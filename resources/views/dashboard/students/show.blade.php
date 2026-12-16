@@ -10,6 +10,7 @@
   <div class="col">
     <section class="card">
       <div class="card-head"><h2>صاحب الحساب</h2></div>
+      @unless($owner->country_id)<div class="cn-warn-box" role="alert">لازم تحدد دولة صاحب الحساب</div>@endunless
       <dl class="kv">
         <dt>الموبايل</dt><dd dir="ltr" class="num">{{ $owner->country_code }} {{ $owner->phone }}</dd>
         @if($owner->whatsapp)<dt>واتساب</dt><dd dir="ltr" class="num">{{ $owner->whatsapp }}</dd>@endif

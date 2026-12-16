@@ -37,7 +37,7 @@ class ApplicationsAndLoginTest extends TestCase
         return array_replace_recursive([
             'for' => 'both',
             'owner' => [
-                'name' => 'أحمد محمود', 'phone' => '٠١٢٣٤٥٦٧٨٩٠', 'country_code' => '+20',
+                'name' => 'أحمد محمود', 'phone' => '٠١٢٣٤٥٦٧٨٩٠', 'country_code' => '+20', 'country_id' => $this->egyptId(),
                 'password' => 'secret123', 'password_confirmation' => 'secret123',
             ],
             'self' => ['age_range' => '30-50', 'gender' => 'male', 'memorized_juz' => 3, 'goals' => ['حفظ جديد'], 'preferences' => $this->prefs()],
@@ -100,6 +100,104 @@ class ApplicationsAndLoginTest extends TestCase
             ->assertOk()->assertJsonPath('user.name', 'مريم')->json('access_token');
 
         $this->withToken($token)->getJson('/api/v1/auth/me')->assertOk()->assertJsonPath('user.name', null)->assertJsonPath('data.name', 'مريم');
+    }
+
+    /* ---------- the student's country is required (096) ---------- */
+
+    public function test_the_student_application_needs_the_owners_country(): void
+    {
+        $data = $this->familyApplication();
+        unset($data['owner']['country_id']);
+
+        $this->postJson('/api/v1/applications/student', $data)
+            ->assertUnprocessable()->assertJsonValidationErrors('owner.country_id');
+        $this->assertSame(0, User::where('phone', '01234567890')->count());
+    }
+
+    public function test_an_inactive_country_is_refused_for_the_student_application(): void
+    {
+        $inactive = \App\Models\Country::create([
+            'name_ar' => 'السعودية', 'name_en' => 'Saudi Arabia', 'iso2' => 'SA', 'phone_code' => '+966',
+            'currency_code' => 'SAR', 'currency_name_ar' => 'ريال سعودي', 'currency_symbol' => 'ر.س',
+            'timezone' => 'Asia/Riyadh', 'sort' => 2, 'is_active' => false,
+        ]);
+
+        $this->postJson('/api/v1/applications/student', $this->familyApplication(['owner' => ['country_id' => $inactive->id, 'country_code' => '+966']]))
+            ->assertUnprocessable()->assertJsonValidationErrors('owner.country_id');
+    }
+
+    public function test_the_children_take_the_owners_country(): void
+    {
+        $this->postJson('/api/v1/applications/student', $this->familyApplication())->assertCreated();
+
+        $owner = User::where('phone', '01234567890')->whereNull('student_number')->firstOrFail();
+        $this->assertSame($this->egyptId(), $owner->country_id);
+        $this->assertCount(2, $owner->children);
+        foreach ($owner->children as $kid) {
+            $this->assertSame($owner->country_id, $kid->country_id);
+        }
+    }
+
+    /* ---------- a not-active account is refused on every call (096) ---------- */
+
+    /** a student with a token, the way the login gives it */
+    private function activeStudentToken(): array
+    {
+        $student = User::factory()->create(['phone' => '01011112222', 'country_id' => $this->egyptId()]);
+        $student->assignRole('student');
+
+        $token = $this->postJson('/api/v1/auth/login', ['role' => 'student', 'phone' => '01011112222', 'password' => 'password'])
+            ->assertOk()->json('access_token');
+
+        return [$student, $token];
+    }
+
+    /** the test app lives across requests, so forget the cached guard user: each call re-reads the account */
+    private function api(string $method, string $uri, string $token)
+    {
+        $this->app['auth']->forgetGuards();
+
+        return $this->withToken($token)->json($method, $uri);
+    }
+
+    public function test_a_suspended_students_old_token_is_refused_and_a_fresh_login_works_after_reactivation(): void
+    {
+        [$student, $token] = $this->activeStudentToken();
+        $admin = User::role('super_admin')->firstOrFail();
+
+        $this->api('GET', '/api/v1/auth/me', $token)->assertOk();
+
+        $this->actingAs($admin)->post("/dashboard/accounts/$student->id/suspend")->assertRedirect();
+        $this->assertSame('suspended', $student->fresh()->status->value);
+
+        $this->api('GET', '/api/v1/auth/me', $token)->assertForbidden()->assertJsonPath('code', 'suspended');
+        // the first refusal invalidated the token, so it is simply unauthorized from now on
+        $this->api('POST', '/api/v1/auth/refresh', $token)->assertUnauthorized();
+
+        // reactivated: the old token was invalidated, it does not come back
+        $this->actingAs($admin)->post("/dashboard/accounts/$student->id/reactivate")->assertRedirect();
+        $this->api('GET', '/api/v1/auth/me', $token)->assertUnauthorized();
+
+        $fresh = $this->postJson('/api/v1/auth/login', ['role' => 'student', 'phone' => '01011112222', 'password' => 'password'])
+            ->assertOk()->json('access_token');
+        $this->api('GET', '/api/v1/auth/me', $fresh)->assertOk();
+    }
+
+    public function test_a_suspended_user_can_still_log_out_while_the_token_is_valid(): void
+    {
+        [$student, $token] = $this->activeStudentToken();
+        $student->update(['status' => 'suspended']);
+
+        $this->api('POST', '/api/v1/auth/logout', $token)->assertOk();
+        $this->api('GET', '/api/v1/auth/me', $token)->assertUnauthorized();
+    }
+
+    public function test_a_pending_accounts_token_is_refused_with_pending_review(): void
+    {
+        $pending = User::factory()->create(['status' => 'pending']);
+        $token = auth('api')->login($pending);
+
+        $this->api('GET', '/api/v1/auth/me', $token)->assertForbidden()->assertJsonPath('code', 'pending_review');
     }
 
     public function test_wrong_password_is_rejected(): void

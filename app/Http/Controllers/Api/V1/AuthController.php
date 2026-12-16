@@ -45,11 +45,8 @@ class AuthController extends Controller
             throw ValidationException::withMessages(['phone' => 'رقم الموبايل أو كلمة المرور غير صحيحة.']);
         }
 
-        if ($user->status === UserStatus::Pending) {
-            return response()->json(['message' => 'طلبك لسه قيد المراجعة، وهنبلّغك أول ما يتقبل.', 'code' => 'pending_review'], 403);
-        }
-        if ($user->status !== UserStatus::Active) {
-            return response()->json(['message' => 'الحساب ده موقوف. تواصل مع الأكاديمية.', 'code' => 'suspended'], 403);
+        if ($refusal = $user->status->apiRefusal()) {
+            return response()->json($refusal, 403);
         }
 
         return $this->tokenResponse(auth('api')->login($user), $user);

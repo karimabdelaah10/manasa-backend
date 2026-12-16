@@ -38,7 +38,7 @@ class SubmitStudentApplication
                 'phone' => $phone,
                 'country_code' => $data['owner']['country_code'],
                 'whatsapp' => Phone::normalize($data['owner']['whatsapp'] ?? '') ?: null,
-                'country_id' => $data['owner']['country_id'] ?? null,
+                'country_id' => $data['owner']['country_id'],
                 'email' => $data['owner']['email'] ?? null,
                 'gender' => $data['self']['gender'] ?? null,
                 'password' => $data['owner']['password'],
@@ -59,6 +59,7 @@ class SubmitStudentApplication
                     'name' => $child['name'],
                     'phone' => $phone,
                     'country_code' => $owner->country_code,
+                    'country_id' => $owner->country_id,   // children are not asked: they take the owner's
                     'student_number' => Codes::studentNumber(),
                     'gender' => $child['gender'],
                     'birth_date' => now()->subYears((int) $child['age'])->startOfYear(),

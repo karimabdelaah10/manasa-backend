@@ -33,6 +33,11 @@ Tests (SQLite in memory, no Docker needed): `php artisan test`
 | GET | `/api/v1/auth/me` | bearer token |
 | POST | `/api/v1/auth/refresh` · `/api/v1/auth/logout` | bearer token |
 
+Every authenticated call except `logout` needs an **active** account. A suspended (or pending /
+rejected) account gets **403** `{"message": "…", "code": "suspended"}` (or `"pending_review"`) even with
+a token it got earlier; that token is invalidated, so after reactivation the user signs in again.
+`logout` still works for a suspended user while the token is valid.
+
 **Family accounts:** children share the owner's phone and password. Each child gets a
 `student_number`; signing in with the phone and no number opens the owner (guardian),
 with a number it opens that child. Accounts stay `pending` until an admin approves the
@@ -52,10 +57,12 @@ application, and approving a family activates every child on it.
 }
 ```
 
-In the student application `country_id` is optional; in the **teacher application it is required**
-(a teacher's rate is in his country's currency). It must be an active country from
-`GET /api/v1/countries`, and `country_code` must equal that country's `phone_code`. The teacher
-application takes both at the top level (`country_id`, `country_code`); without `country_id` → 422.
+`country_id` is **required** in both applications (a teacher's rate is in his country's currency).
+It must be an active country from `GET /api/v1/countries`, and `country_code` must equal that
+country's `phone_code`. The student application takes them as `owner.country_id` /
+`owner.country_code`; the children are not asked, they take the owner's country. The teacher
+application takes both at the top level (`country_id`, `country_code`). Without `country_id` → 422.
+(Only validation: the column stays nullable, so students created before this may have none.)
 
 `days` are 0 = Sunday … 6 = Saturday. `type`: individual | group | any.
 `times`: morning | noon | afternoon | evening | night.

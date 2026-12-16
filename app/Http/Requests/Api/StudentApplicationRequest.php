@@ -36,7 +36,7 @@ class StudentApplicationRequest extends FormRequest
             'owner.phone' => ['required', 'string', 'min:7', 'max:20'],
             'owner.country_code' => ['required', 'string', 'max:6'],
             'owner.whatsapp' => ['nullable', 'string', 'max:20'],
-            'owner.country_id' => ['nullable', 'integer', Rule::exists('countries', 'id')->where('is_active', true)],
+            'owner.country_id' => ['required', 'integer', Rule::exists('countries', 'id')->where('is_active', true)],
             'owner.email' => ['nullable', 'email', 'max:150'],
             'owner.password' => ['required', 'string', 'min:8', 'confirmed'],
 

@@ -5,12 +5,11 @@ namespace App\Http\Requests\Dashboard;
 use App\Http\Requests\Api\StudentApplicationRequest;
 use App\Models\Country;
 use App\Models\User;
-use Illuminate\Validation\Rule;
 
 /**
  * The site's student application, filled in by an admin: same fields and rules, except that
- * there is no password (the system generates one) and no agreement tick, and the country is required
- * (it gives the phone code).
+ * there is no password (the system generates one) and no agreement tick. The country is required
+ * by the parent rules too (it gives the phone code).
  */
 class StoreStudentRequest extends StudentApplicationRequest
 {
@@ -33,7 +32,6 @@ class StoreStudentRequest extends StudentApplicationRequest
     {
         $rules = parent::rules();
         unset($rules['owner.password'], $rules['agree']);
-        $rules['owner.country_id'] = ['required', 'integer', Rule::exists('countries', 'id')->where('is_active', true)];
 
         return $rules;
     }
