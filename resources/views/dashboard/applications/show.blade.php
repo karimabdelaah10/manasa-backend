@@ -14,6 +14,8 @@
 @section('title', $r->reference)
 @section('crumb')<a href="{{ route('dashboard.applications.index') }}">طلبات الالتحاق</a> / {{ $r->reference }}@endsection
 @section('heading'){{ $u->name }}@endsection
+@section('keep_heading', '1')
+@if($r->isOpen())@section('errors_in_sheet', '1')@endif
 @section('actions')@include('dashboard.partials.status', ['status' => $r->status])@endsection
 @section('content')
 <div class="detail">
@@ -99,7 +101,7 @@
 
   <aside class="col narrow">
     {{-- desktop: sticky card. phones (css/js): a bottom sheet opened by the gold button below --}}
-    <section @class(['card', 'sticky', 'decision' => $r->isOpen()]) id="decision">
+    <section @class(['card', 'sticky', 'decision' => $r->isOpen()]) id="decision" @if($r->isOpen() && $errors->any()) data-open-on-load @endif>
       @if($r->isOpen())<span class="sheet-grab" aria-hidden="true"></span>@endif
       <div class="card-head"><h2>القرار</h2>
         @if($r->isOpen())<button type="button" class="icon sheet-close" data-decision-close aria-label="إغلاق"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>@endif</div>
@@ -107,10 +109,11 @@
         <form method="post" action="{{ route('dashboard.applications.review', $r) }}" class="decide">
           @csrf
           <div class="choices">
-            <label class="choice ok"><input type="radio" name="decision" value="approved" required><span>قبول</span></label>
-            <label class="choice warn"><input type="radio" name="decision" value="needs_info"><span>محتاج استكمال</span></label>
-            <label class="choice bad"><input type="radio" name="decision" value="rejected"><span>رفض</span></label>
+            <label class="choice ok"><input type="radio" name="decision" value="approved" required @checked(old('decision') === 'approved')><span>قبول</span></label>
+            <label class="choice warn"><input type="radio" name="decision" value="needs_info" @checked(old('decision') === 'needs_info')><span>محتاج استكمال</span></label>
+            <label class="choice bad"><input type="radio" name="decision" value="rejected" @checked(old('decision') === 'rejected')><span>رفض</span></label>
           </div>
+          @if($errors->any())<p class="sheet-err" role="alert">{{ $errors->first() }}</p>@endif
           <label class="field"><span>ملاحظة <small class="muted">(لازم مع الرفض أو الاستكمال)</small></span>
             <textarea name="note" rows="4">{{ old('note', $r->review_note) }}</textarea></label>
           <button class="btn gold wide">تسجيل القرار</button>

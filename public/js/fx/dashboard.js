@@ -133,6 +133,8 @@
       fab.setAttribute('aria-expanded', 'false'); root.style.overflow = '';
     }
     fab.addEventListener('click', open);
+    /* a failed decision reloads the page: reopen the sheet so the error and the typed note are in view */
+    if (card.hasAttribute('data-open-on-load')) open();
     scrim.addEventListener('click', close);
     card.querySelector('[data-decision-close]').addEventListener('click', close);
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });

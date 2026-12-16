@@ -147,6 +147,7 @@ h1, h2 { font-family: var(--f-display); font-weight: 600; margin: 0; }
 .file + .file { border-top: 1px solid var(--line); }
 .file-kind { font-weight: 600; min-width: 64px; }
 .file audio { flex: 1; min-width: 220px; height: 40px; }
+.sheet-err { display: none; }
 .choices { display: grid; gap: 8px; margin-bottom: 14px; }
 .choice { display: flex; align-items: center; gap: 10px; border: 1.5px solid var(--line); border-radius: 12px; padding: 11px 14px; cursor: pointer; font-weight: 600; transition: border-color .2s, background .2s; }
 .choice input { accent-color: var(--deep); width: 18px; height: 18px; margin: 0; }
@@ -292,7 +293,7 @@ html.is-entering .loader { transition: none; }
 
 @media (max-width: 1080px) {
   :root { --tabbar-h: 68px; }
-  .shell { grid-template-columns: 1fr; }
+  .shell { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }   /* top bar sizes to its content, the page takes the rest */
   .side { display: none; }
 
   /* sticky deep top bar: logo, page title, avatar */
@@ -311,6 +312,9 @@ html.is-entering .loader { transition: none; }
   body:has(.decide-fab) .main { padding-bottom: calc(var(--tabbar-h) + 100px + env(safe-area-inset-bottom, 0px)); }
   .top { margin-bottom: 14px; }
   .top h1 { display: none; }            /* the title lives in the top bar */
+  .top h1.keep { display: block; font-size: 24px; }   /* ...except where the page asks to keep it (applicant name) */
+  .top > div:first-child { min-width: 0; }
+  .flash.in-sheet { display: none; }    /* the decision error shows inside the sheet on phones */
   .top--bare { display: none; }
 
   /* floating bottom tab bar */
@@ -400,4 +404,5 @@ html.is-entering .loader { transition: none; }
   .decision .card-head { touch-action: none; }
   .decision .sheet-close { display: grid; width: 40px; height: 40px; border-radius: 50%; background: var(--cream); color: var(--deep); }
   .decision .choice { min-height: 52px; }
+  .decision .sheet-err { display: block; margin: -4px 0 14px; padding: 10px 14px; border-radius: 12px; background: var(--bad-bg); color: var(--bad); font-size: 14px; font-weight: 500; }
 }

@@ -69,12 +69,12 @@
       <header @class(['top', 'top--bare' => ! ($__env->hasSection('crumb') || $__env->hasSection('actions'))])>
         <div>
           @hasSection('crumb')<div class="crumb">@yield('crumb')</div>@endif
-          <h1>@yield('heading')</h1>
+          <h1 @class(['keep' => $__env->hasSection('keep_heading')])>@yield('heading')</h1>
         </div>
         <div class="top-end">@yield('actions')</div>
       </header>
       @if(session('status'))<div class="flash ok">{{ session('status') }}</div>@endif
-      @if($errors->any())<div class="flash err">{{ $errors->first() }}</div>@endif
+      @if($errors->any())<div @class(['flash', 'err', 'in-sheet' => $__env->hasSection('errors_in_sheet')])>{{ $errors->first() }}</div>@endif
       <main>@yield('content')</main>
     </div>
   </div>
