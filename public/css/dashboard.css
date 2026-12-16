@@ -167,6 +167,10 @@ h1, h2 { font-family: var(--f-display); font-weight: 600; margin: 0; }
 .login-card h1 { font-size: 32px; color: var(--deep); }
 .login-card .muted { margin: 4px 0 24px; }
 
+/* the beige column of the login: it holds its own symbols layer (not fixed to the viewport) */
+.login-col { position: relative; overflow: hidden; isolation: isolate; display: grid; }
+.login-col > .page-symbols { position: absolute; inset: 0; z-index: -1; }
+
 /* ---------- phone ---------- */
 @media (max-width: 1100px) { .stats { grid-template-columns: repeat(2, 1fr); } .detail { grid-template-columns: 1fr; } .sticky { position: static; } }
 @media (max-width: 860px) {
@@ -244,7 +248,7 @@ html.is-entering .loader { transition: none; }
 .loader-count b { min-width: 2.2ch; text-align: center; font-weight: inherit; font-variant-numeric: tabular-nums; }
 
 /* flying stars */
-.sparkle-layer { position: fixed; inset: 0; z-index: 250; pointer-events: none; overflow: hidden; }
+.sparkle-layer { position: fixed; inset: 0; z-index: 400; pointer-events: none; overflow: hidden; }
 .sparkle { position: absolute; left: 0; top: 0; will-change: transform, opacity; }
 .sparkle svg { display: block; width: 100%; height: 100%; fill: var(--c-accent); }
 .sparkle--alt svg { fill: var(--c-accent-text); }
@@ -256,10 +260,13 @@ html.is-entering .loader { transition: none; }
    Same symbols and stars, in colours that read on light.
    ========================================================= */
 /* the beige page: one fixed layer behind everything, so it only shows in the gaps (also the login's beige side) */
-.page-symbols { position: fixed; z-index: -1; color: #A8832F; opacity: .14; }
+.page-symbols { position: fixed; z-index: -1; color: #A8832F; opacity: .8; }
 
 /* white cards and tables: a faint navy layer behind the content (layers are added by dashboard.js) */
-.card > .symbols-layer.card-symbols { color: #0F2A44; opacity: .06; }
+.card > .symbols-layer.card-symbols { color: #0F2A44; opacity: .3; }
+.card:nth-of-type(even) > .symbols-layer.card-symbols { color: #B8893A; }
+/* symbols on the light surfaces are 1.5x (the scale property does not fight the inline rotate) */
+.page-symbols .symbol, .card-symbols .symbol { scale: 1.5; }
 /* the decision card is sticky: keep it sticky (it is already a positioned box for its layer) */
 .card.sticky.has-symbols { position: sticky; }
 
