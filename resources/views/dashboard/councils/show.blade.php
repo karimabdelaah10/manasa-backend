@@ -90,13 +90,15 @@
           @php
             $past = $h->scheduled_at->isPast();
             $open = $h->status === \App\Enums\HalaqaStatus::Scheduled && ! $h->isReported();
-            $waiting = $h->isReported() && ! $h->isApproved() && in_array($h->status, [\App\Enums\HalaqaStatus::Held, \App\Enums\HalaqaStatus::NotHeld], true);
+            $waiting = $h->isReported() && ! $h->isFullyApproved() && in_array($h->status, [\App\Enums\HalaqaStatus::Held, \App\Enums\HalaqaStatus::NotHeld], true);
           @endphp
           <tr>
             <td class="c-main num">{{ Zone::show($h->scheduled_at, $viewer) }}</td>
             <td class="c-sub num">{{ $h->duration_minutes }} دقيقة{{ $h->is_makeup ? ' · تعويضية' : '' }}{{ $h->rescheduled_from_id && ! $h->is_makeup ? ' · موعد جديد' : '' }}</td>
             <td class="c-hide num">{{ $h->batch_id ? '#'.$h->batch_id : '—' }}</td>
-            <td class="c-end">@include('dashboard.partials.status', ['status' => $h->status])</td>
+            <td class="c-end">@include('dashboard.partials.status', ['status' => $h->status])
+              @if($h->not_held_reason)<small class="muted">{{ $h->not_held_reason->label() }}</small>@endif
+              @if($canManage)<a class="muted small" href="{{ route('dashboard.halaqas.show', $h) }}">تفاصيل</a>@endif</td>
             <td class="c-act">
               @if($canManage && $past && $open)
                 <a class="btn gold sm" href="{{ route('dashboard.halaqas.record', $h) }}">سجّل</a>

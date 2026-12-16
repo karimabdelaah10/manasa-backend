@@ -5,6 +5,7 @@ namespace App\Actions\Halaqas;
 use App\Enums\BatchStatus;
 use App\Enums\CouncilType;
 use App\Enums\HalaqaStatus;
+use App\Enums\NotHeldReason;
 use App\Enums\PostponementStatus;
 use App\Models\Alert;
 use App\Models\Attendance;
@@ -26,9 +27,17 @@ class ReportHalaqa
     /**
      * @param  array<int, array<string, mixed>>  $rows  one per council student when $held
      */
-    public function __invoke(Halaqa $halaqa, User $by, bool $held, array $rows = []): Halaqa
+    public function __construct(private SyncMakeupHalaqa $makeup) {}
+
+    /** @param  NotHeldReason|string|null  $reason  required when the halaqa was not held (brief 098) */
+    public function __invoke(Halaqa $halaqa, User $by, bool $held, array $rows = [], NotHeldReason|string|null $reason = null): Halaqa
     {
-        return DB::transaction(function () use ($halaqa, $by, $held, $rows) {
+        $reason = $held ? null : (is_string($reason) ? NotHeldReason::tryFrom($reason) : $reason);
+        if (! $held && ! $reason) {
+            throw ValidationException::withMessages(['not_held_reason' => 'اختار سبب إن الحلقة ماتعملتش.']);
+        }
+
+        return DB::transaction(function () use ($halaqa, $by, $held, $rows, $reason) {
             $halaqa = Halaqa::with('council.students', 'batch')->whereKey($halaqa->id)->lockForUpdate()->firstOrFail();
             $council = $halaqa->council;
 
@@ -46,11 +55,15 @@ class ReportHalaqa
                 Attendance::updateOrCreate(['halaqa_id' => $halaqa->id, 'student_id' => $studentId], $row);
             }
 
-            $halaqa->fill(['status' => $held ? HalaqaStatus::Held : HalaqaStatus::NotHeld]);
+            $beforeReason = $halaqa->not_held_reason;
+            $halaqa->fill(['status' => $held ? HalaqaStatus::Held : HalaqaStatus::NotHeld, 'not_held_reason' => $reason]);
             if ($firstReport) {
                 $halaqa->fill(['reported_by' => $by->id, 'reported_at' => now()]);
             }
             $halaqa->save();
+
+            // teacher / academy: a make-up at the end of the batch; student (or held again): none, and a not-yet-held one is cancelled
+            ($this->makeup)($halaqa, $by);
 
             // the first present attendance in a council makes the student billable
             $present = collect($clean)->where('status', 'present')->keys()->all();
@@ -74,6 +87,9 @@ class ReportHalaqa
             // an admin writing or changing the teacher's report: who, when, before/after
             if ($by->id !== $council->teacher_id) {
                 AuditLog::record($by, $firstReport ? 'halaqa.recorded' : 'halaqa.report_edited', $halaqa, $before, HalaqaReport::snapshot($halaqa->refresh()));
+            } elseif ($reason && $reason !== $beforeReason) {
+                // the teacher's own report is not audited, except the reason a halaqa was not held (it decides the make-up)
+                AuditLog::record($by, 'halaqa.not_held_reported', $halaqa, ['not_held_reason' => $beforeReason?->value], ['not_held_reason' => $reason->value]);
             }
 
             return $halaqa->refresh();

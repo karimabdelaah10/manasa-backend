@@ -18,7 +18,7 @@ class Attendance extends Model
 
     protected function casts(): array
     {
-        return ['status' => AttendanceStatus::class, 'rating' => Rating::class];
+        return ['status' => AttendanceStatus::class, 'rating' => Rating::class, 'approved_at' => 'datetime'];
     }
 
     public function halaqa(): BelongsTo

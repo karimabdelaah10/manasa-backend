@@ -131,7 +131,11 @@ class HalaqasApiTest extends TestCase
         $this->as($this->teacher)->postJson("/api/v1/teacher/halaqas/{$h->id}/report", ['held' => true, 'students' => [['student_id' => $kidsA[0]->id, 'status' => 'maybe']]])->assertStatus(422);
         $this->as($this->teacher)->postJson("/api/v1/teacher/halaqas/{$h->id}/report", ['held' => true, 'students' => [['student_id' => $kidsA[0]->id, 'status' => 'present', 'new_to_surah' => 200]]])->assertStatus(422);
         $this->as($this->teacher)->postJson("/api/v1/teacher/halaqas/{$future->id}/report", $good)->assertStatus(422)->assertJsonValidationErrors('halaqa');
-        $this->as($this->teacher)->postJson("/api/v1/teacher/halaqas/{$h->id}/report", ['held' => false])->assertOk()->assertJsonPath('data.status', 'not_held');
+        // not held: the reason is required (brief 098)
+        $this->as($this->teacher)->postJson("/api/v1/teacher/halaqas/{$h->id}/report", ['held' => false])->assertStatus(422)->assertJsonValidationErrors('not_held_reason');
+        $this->as($this->teacher)->postJson("/api/v1/teacher/halaqas/{$h->id}/report", ['held' => false, 'not_held_reason' => 'because'])->assertStatus(422)->assertJsonValidationErrors('not_held_reason');
+        $this->as($this->teacher)->postJson("/api/v1/teacher/halaqas/{$h->id}/report", ['held' => false, 'not_held_reason' => 'student'])
+            ->assertOk()->assertJsonPath('data.status', 'not_held')->assertJsonPath('data.not_held_reason', 'student');
     }
 
     public function test_the_guardian_sees_the_report_as_soon_as_it_is_saved_before_approval(): void

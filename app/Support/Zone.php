@@ -21,6 +21,12 @@ class Zone
         return $tz && in_array($tz, \DateTimeZone::listIdentifiers(), true) ? $tz : self::FALLBACK;
     }
 
+    /** a raw database datetime («2026-12-19 16:00:00») is UTC */
+    public static function fromDb(string $raw): Carbon
+    {
+        return Carbon::createFromFormat('Y-m-d H:i:s', $raw, 'UTC');
+    }
+
     /** a UTC moment in the viewer's zone */
     public static function local(CarbonInterface|string|null $moment, ?User $viewer): ?Carbon
     {

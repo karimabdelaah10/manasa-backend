@@ -2,17 +2,19 @@
 
 namespace App\Models;
 
-use App\Casts\UtcDateTime;
 use App\Enums\HalaqaStatus;
+use App\Enums\NotHeldReason;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Halaqa extends Model
 {
     protected $fillable = [
-        'council_id', 'batch_id', 'scheduled_at', 'duration_minutes', 'status', 'is_makeup',
-        'rescheduled_from_id', 'reported_by', 'reported_at', 'approved_by', 'approved_at',
+        'council_id', 'batch_id', 'scheduled_at', 'duration_minutes', 'status', 'not_held_reason', 'is_makeup',
+        'rescheduled_from_id', 'makeup_of_id', 'reported_by', 'reported_at', 'approved_by', 'approved_at',
         'auto_approved', 'unreported_alerted_at', 'locked',
     ];
 
@@ -20,10 +22,11 @@ class Halaqa extends Model
     {
         return [
             'status' => HalaqaStatus::class,
-            'scheduled_at' => UtcDateTime::class,
-            'reported_at' => UtcDateTime::class,
-            'approved_at' => UtcDateTime::class,
-            'unreported_alerted_at' => UtcDateTime::class,
+            'not_held_reason' => NotHeldReason::class,
+            'scheduled_at' => 'datetime',
+            'reported_at' => 'datetime',
+            'approved_at' => 'datetime',
+            'unreported_alerted_at' => 'datetime',
             'is_makeup' => 'boolean',
             'auto_approved' => 'boolean',
             'locked' => 'boolean',
@@ -50,9 +53,40 @@ class Halaqa extends Model
         return $this->hasMany(PostponementRequest::class);
     }
 
+    /** the halaqa this one makes up for (null: it is not a make-up) */
+    public function makeupOf(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'makeup_of_id');
+    }
+
+    /** the live make-up created for this halaqa (a cancelled one does not count) */
+    public function makeup(): HasOne
+    {
+        return $this->hasOne(self::class, 'makeup_of_id')->where('status', '!=', HalaqaStatus::Cancelled->value)->latestOfMany();
+    }
+
     public function hasPendingPostponement(): bool
     {
         return $this->postponementRequests()->where('status', 'pending')->exists();
+    }
+
+    /** @return array<int, int> students whose postponement request waits for an answer: only their rows wait */
+    public function pendingStudentIds(): array
+    {
+        return $this->postponementRequests()->where('status', 'pending')->pluck('student_id')->map(fn ($id) => (int) $id)->all();
+    }
+
+    /** a student row nobody approved yet */
+    public function hasUnapprovedRows(): bool
+    {
+        return $this->attendances()->whereNull('approved_at')->exists();
+    }
+
+    /** reported, and something is left to approve: the halaqa itself, or the row of a student who was waiting */
+    public function scopeAwaitingApproval(Builder $q): Builder
+    {
+        return $q->whereIn('status', [HalaqaStatus::Held->value, HalaqaStatus::NotHeld->value])->whereNotNull('reported_at')
+            ->where(fn ($w) => $w->whereNull('approved_at')->orWhereHas('attendances', fn ($a) => $a->whereNull('approved_at')));
     }
 
     /** the teacher's report was saved (held or not held) */
@@ -61,8 +95,15 @@ class Halaqa extends Model
         return $this->reported_at !== null;
     }
 
+    /** approved for at least one student: this is the moment the teacher is paid */
     public function isApproved(): bool
     {
         return $this->approved_at !== null;
+    }
+
+    /** approved, and no student row is still waiting */
+    public function isFullyApproved(): bool
+    {
+        return $this->isApproved() && ! $this->hasUnapprovedRows();
     }
 }

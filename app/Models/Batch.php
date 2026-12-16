@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-use App\Casts\UtcDateTime;
 use App\Enums\BatchStatus;
 use App\Enums\HalaqaStatus;
 use Illuminate\Database\Eloquent\Model;
@@ -15,7 +14,7 @@ class Batch extends Model
 
     protected function casts(): array
     {
-        return ['status' => BatchStatus::class, 'confirmed_at' => UtcDateTime::class, 'renewal_alerted_at' => UtcDateTime::class];
+        return ['status' => BatchStatus::class, 'confirmed_at' => 'datetime', 'renewal_alerted_at' => 'datetime'];
     }
 
     public function council(): BelongsTo

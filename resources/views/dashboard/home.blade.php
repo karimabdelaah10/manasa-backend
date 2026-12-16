@@ -19,6 +19,7 @@
       $href = match ($al->type) {
         \App\Models\Alert::UNREPORTED => route('dashboard.halaqas.index', ['tab' => 'unreported']),
         \App\Models\Alert::RENEWAL => route('dashboard.councils.show', $al->council_id).'#batches',
+        \App\Models\Alert::MAKEUP_BLOCKED => route('dashboard.councils.show', $al->council_id),
         default => route('dashboard.halaqas.index', ['tab' => 'requests']),
       };
     @endphp

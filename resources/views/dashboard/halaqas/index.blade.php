@@ -17,7 +17,7 @@
   <section class="card flush">
     <div class="card-head pad"><h2>تقارير مستنية الاعتماد</h2>
       <button class="btn gold sm desk-only" form="bulk">اعتماد المحدد</button></div>
-    <p class="muted small pad">التقرير بيتعتمد لوحده بعد ٤٨ ساعة من تقديمه، إلا لو في طلب تأجيل مستني قرار.</p>
+    <p class="muted small pad">التقرير بيتعتمد لوحده بعد ٤٨ ساعة من تقديمه. الطالب اللي عنده طلب تأجيل مستني قرار بيستنى لوحده، وباقي الطلاب بيتعتمدوا عادي.</p>
     @forelse($items as $h)
       @php $why = $approver->problem($h->loadMissing('council.teacher')); @endphp
       <div class="h-row">
@@ -28,12 +28,16 @@
           <small>
             @include('dashboard.partials.status', ['status' => $h->status])
             @foreach($h->attendances as $a)<span class="pill st-{{ $a->status->value }}">{{ $a->status->label() }}</span>@endforeach
+            @if($h->not_held_reason)<span class="tag">{{ $h->not_held_reason->label() }}</span>@endif
             @if($h->reported_by !== $h->council->teacher_id)<span class="tag">سجّلها الأدمن</span>@endif
+            @if($h->approved_at)<span class="tag">معتمدة لبعض الطلاب</span>@endif
+            @if($h->pending_count)<span class="pill st-postponed">طلب تأجيل مستني</span>@endif
           </small>
           @if($why)<small class="h-why">{{ $why }}</small>@endif
         </div>
         <div class="h-actions">
-          <a class="btn ghost sm" href="{{ route('dashboard.halaqas.record', $h) }}">عرض / تعديل</a>
+          <a class="btn ghost sm" href="{{ route('dashboard.halaqas.show', $h) }}">التفاصيل</a>
+          @unless($h->isApproved())<a class="btn ghost sm" href="{{ route('dashboard.halaqas.record', $h) }}">عرض / تعديل</a>@endunless
           <button class="btn gold sm" form="bulk" formaction="{{ route('dashboard.halaqas.approve', $h) }}" @disabled($why)>اعتماد</button>
         </div>
       </div>

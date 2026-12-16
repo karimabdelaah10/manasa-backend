@@ -33,7 +33,7 @@
           <label class="choice ok"><input type="radio" name="type" value="group" @checked($type === 'group') data-council-type><span>جماعي</span></label>
         </div></div>
       <label class="field"><span>تاريخ البداية</span>
-        <input type="date" name="starts_at" value="{{ old('starts_at', now()->toDateString()) }}" min="{{ now()->toDateString() }}" required dir="ltr">
+        <input type="date" name="starts_at" value="{{ old('starts_at', \App\Support\Zone::local(now(), auth()->user())->toDateString()) }}" min="{{ \App\Support\Zone::local(now(), auth()->user())->toDateString() }}" required dir="ltr">
         @error('starts_at')<small class="field-err">{{ $message }}</small>@enderror
       </label>
     </div>

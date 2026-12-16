@@ -82,9 +82,9 @@ class HalaqasTest extends TestCase
         return array_map(fn ($p) => ['student_id' => $p[0]->id, 'status' => $p[1]] + ($p[2] ?? []), $pairs);
     }
 
-    private function report(Halaqa $h, array $rows, bool $held = true, ?User $by = null): Halaqa
+    private function report(Halaqa $h, array $rows, bool $held = true, ?User $by = null, string $reason = 'student'): Halaqa
     {
-        return app(ReportHalaqa::class)($h, $by ?? $this->teacher, $held, $rows);
+        return app(ReportHalaqa::class)($h, $by ?? $this->teacher, $held, $rows, $held ? null : $reason);
     }
 
     /* ---------- approval ---------- */
@@ -373,7 +373,7 @@ class HalaqasTest extends TestCase
         $this->assertSame(0, Alert::openFor($this->admin)->count());
     }
 
-    public function test_a_pending_request_keeps_the_halaqa_from_auto_approval_until_the_admin_decides(): void
+    public function test_a_pending_request_keeps_only_that_students_row_from_approval_until_the_admin_decides(): void
     {
         [$c, $b, [$s1, $s2]] = $this->setup2('group', 2);
         $h = $this->halaqa($c, '2026-12-20 12:00:00', $b);
@@ -390,9 +390,12 @@ class HalaqasTest extends TestCase
         } catch (ValidationException) {
         }
 
+        // brief 098: the pending request blocks that student's row only
         $this->now('2026-12-23 14:00:00');                         // 73 hours after the report
-        $this->assertSame(0, app(AutoApproveReported::class)());
-        $this->assertFalse($h->fresh()->isApproved());
+        $this->assertSame(1, app(AutoApproveReported::class)());
+        $this->assertTrue($h->fresh()->isApproved());
+        $this->assertNull(Attendance::where('student_id', $s1->id)->value('approved_at'), 'his row waits');
+        $this->assertNotNull(Attendance::where('student_id', $s2->id)->value('approved_at'));
         try {
             app(ApproveHalaqa::class)($h, $this->admin);
             $this->fail('the admin has to decide first');
@@ -401,7 +404,8 @@ class HalaqasTest extends TestCase
 
         app(DecidePostponement::class)($request, $this->admin, false);
         $this->assertSame(1, app(AutoApproveReported::class)());
-        $this->assertTrue($h->fresh()->isApproved());
+        $this->assertNotNull(Attendance::where('student_id', $s1->id)->value('approved_at'));
+        $this->assertTrue($h->fresh()->isFullyApproved());
     }
 
     public function test_the_first_present_attendance_makes_the_student_billable_once(): void

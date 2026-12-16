@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Enums\NotHeldReason;
 use App\Enums\Rating;
 use App\Models\Attendance;
 use App\Models\Halaqa;
@@ -19,6 +20,7 @@ class HalaqaReport
     {
         $rules = [
             'held' => ['required', 'boolean'],
+            'not_held_reason' => ['required_if:held,false,0', 'nullable', Rule::in(array_column(NotHeldReason::cases(), 'value'))],
             'students' => ['required_if:held,true,1', 'array'],
             'students.*.student_id' => ['required', 'integer', 'distinct'],
             'students.*.status' => ['required', Rule::in(['present', 'absent', 'excused'])],
@@ -34,7 +36,7 @@ class HalaqaReport
 
     public static function attributes(): array
     {
-        return ['held' => 'اتعملت ولا لأ', 'students' => 'الطلاب', 'students.*.status' => 'الحضور', 'students.*.rating' => 'التقييم', 'students.*.note' => 'الملاحظة'];
+        return ['held' => 'اتعملت ولا لأ', 'not_held_reason' => 'سبب إن الحلقة ماتعملتش', 'students' => 'الطلاب', 'students.*.status' => 'الحضور', 'students.*.rating' => 'التقييم', 'students.*.note' => 'الملاحظة'];
     }
 
     /** what the report says, for audit rows and for comparing before/after */
@@ -42,6 +44,7 @@ class HalaqaReport
     {
         return [
             'status' => $halaqa->status->value,
+            'not_held_reason' => $halaqa->not_held_reason?->value,
             'reported_at' => $halaqa->reported_at?->toIso8601String(),
             'approved_at' => $halaqa->approved_at?->toIso8601String(),
             'attendances' => $halaqa->attendances()->orderBy('student_id')->get()->map(fn (Attendance $a) => [

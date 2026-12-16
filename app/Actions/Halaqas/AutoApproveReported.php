@@ -7,8 +7,9 @@ use App\Models\Halaqa;
 
 /**
  * Scheduled job: a reported halaqa is approved by itself 48 hours after the report.
- * Only reported ones (an unreported halaqa is never auto-approved), and never one with a pending postponement
- * request. Safe to run again and again: approved halaqas are not touched.
+ * Only reported ones (an unreported halaqa is never auto-approved). A student with a pending postponement request
+ * waits (his row only); the rows of the others are approved, and his is taken by a later run once the request is answered.
+ * Safe to run again and again: what is approved is not touched.
  */
 class AutoApproveReported
 {
@@ -21,11 +22,10 @@ class AutoApproveReported
     {
         $approved = 0;
 
-        Halaqa::query()
-            ->whereIn('status', [HalaqaStatus::Held->value, HalaqaStatus::NotHeld->value])
-            ->whereNotNull('reported_at')->whereNull('approved_at')
+        // 48 hours after the report, an absolute duration (the same in every time zone).
+        // A student with a pending postponement request is skipped inside ApproveHalaqa; the others are approved.
+        Halaqa::query()->awaitingApproval()
             ->where('reported_at', '<=', now()->subHours(self::AFTER_HOURS)->utc()->format('Y-m-d H:i:s'))
-            ->whereDoesntHave('postponementRequests', fn ($q) => $q->where('status', 'pending'))
             ->orderBy('id')
             ->each(function (Halaqa $halaqa) use (&$approved) {
                 $approved += ($this->approve)($halaqa, null) ? 1 : 0;

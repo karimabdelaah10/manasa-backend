@@ -3,13 +3,16 @@
 namespace App\Http\Controllers\Dashboard;
 
 use App\Actions\Halaqas\ApproveHalaqa;
+use App\Actions\Halaqas\ChangeNotHeldReason;
 use App\Actions\Halaqas\MarkTeacherAbsent;
 use App\Actions\Halaqas\RecordHalaqaByAdmin;
 use App\Actions\Halaqas\ReportHalaqa;
 use App\Enums\HalaqaStatus;
+use App\Enums\NotHeldReason;
 use App\Enums\PostponementStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Dashboard\RecordHalaqaRequest;
+use App\Models\AuditLog;
 use App\Models\Halaqa;
 use App\Models\PostponementRequest;
 use App\Support\HalaqaReport;
@@ -19,6 +22,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
@@ -102,15 +106,40 @@ class HalaqaController extends Controller
         $held = $request->boolean('held');
         $rows = $request->input('students', []);
 
+        $reason = $request->input('not_held_reason');
+
         if ($request->boolean('approve')) {
-            $record($halaqa, $request->user(), $held, $rows);
+            $record($halaqa, $request->user(), $held, $rows, $reason);
             $msg = 'اتسجلت الحلقة واتعتمدت.';
         } else {
-            $report($halaqa, $request->user(), $held, $rows);
+            $report($halaqa, $request->user(), $held, $rows, $reason);
             $msg = 'اتحفظ التقرير. لسه محتاج اعتماد.';
         }
 
         return redirect()->route('dashboard.halaqas.index')->with('status', $msg);
+    }
+
+    /** one halaqa: its state, why it was not held, its make-up, and what was done to it (audit log) */
+    public function show(Request $request, Halaqa $halaqa): View
+    {
+        Gate::authorize('manage', $halaqa);
+        $halaqa->load('council.teacher', 'attendances.student', 'makeup', 'makeupOf', 'batch');
+
+        return view('dashboard.halaqas.show', [
+            'halaqa' => $halaqa,
+            'viewer' => $request->user(),
+            'logs' => AuditLog::with('actor')->where('subject_type', Halaqa::class)->where('subject_id', $halaqa->id)->orderByDesc('id')->get(),
+        ]);
+    }
+
+    public function changeReason(Request $request, Halaqa $halaqa, ChangeNotHeldReason $change): RedirectResponse
+    {
+        Gate::authorize('manage', $halaqa);
+        $data = $request->validate(['not_held_reason' => ['required', Rule::in(array_column(NotHeldReason::cases(), 'value'))]], [], ['not_held_reason' => 'السبب']);
+
+        $change($halaqa, $request->user(), NotHeldReason::from($data['not_held_reason']));
+
+        return redirect()->route('dashboard.halaqas.show', $halaqa)->with('status', 'اتغيّر السبب.');
     }
 
     public function teacherAbsentForm(Request $request, Halaqa $halaqa): View
@@ -134,8 +163,8 @@ class HalaqaController extends Controller
 
     private function review($visible)
     {
-        return Halaqa::query()->whereIn('council_id', $visible)
-            ->whereIn('status', [HalaqaStatus::Held->value, HalaqaStatus::NotHeld->value])->whereNotNull('reported_at')->whereNull('approved_at');
+        // reported, and the halaqa or a student's row (one that waited for a postponement answer) is still not approved
+        return Halaqa::query()->whereIn('council_id', $visible)->awaitingApproval();
     }
 
     private function unreported($visible)

@@ -30,7 +30,7 @@ class StoreCouncilRequest extends FormRequest
             'teacher_id' => ['required', 'integer'],
             'type' => ['required', Rule::in(['individual', 'group'])],
             'name' => ['nullable', 'string', 'max:120'],
-            'starts_at' => ['required', 'date', 'after_or_equal:today'],
+            'starts_at' => ['required', 'date', 'after_or_equal:'.\App\Support\Zone::local(now(), $this->user())->toDateString()],      // "today" is the admin's today
             'student_ids' => ['required', 'array', 'min:1', 'max:50'],
             'student_ids.*' => ['integer', 'distinct'],
         ] + Slots::rules();

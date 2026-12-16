@@ -317,10 +317,15 @@
     var form = document.querySelector('[data-record-form]');
     if (!form) return;
     var part = form.querySelector('[data-held-section]');
+    var why = form.querySelector('[data-reason-section]');      /* the reason is asked only when the halaqa was not held */
     function sync() {
       var picked = form.querySelector('input[data-held]:checked'), on = !picked || picked.value === '1';
       part.hidden = !on;
       part.querySelectorAll('input, select, textarea').forEach(function (i) { i.disabled = !on; });
+      if (why) {
+        why.hidden = on;
+        why.querySelectorAll('select').forEach(function (i) { i.disabled = on; });
+      }
     }
     form.addEventListener('change', function (e) { if (e.target.matches('[data-held]')) sync(); });
     sync();

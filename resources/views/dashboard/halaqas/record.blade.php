@@ -24,6 +24,16 @@
       <label class="choice bad"><input type="radio" name="held" value="0" @checked((string) $held === '0') data-held><span>الحلقة ماتعملتش</span></label>
     </div>
     @error('students')<small class="field-err">{{ $message }}</small>@enderror
+    <div data-reason-section @if((string) $held === '1') hidden @endif>
+      @php $reason = old('not_held_reason', $halaqa->not_held_reason?->value); @endphp
+      <label class="field"><span>سبب إن الحلقة ماتعملتش <small class="muted">لازم</small></span>
+        <select name="not_held_reason">
+          <option value="">اختار السبب</option>
+          @foreach(\App\Enums\NotHeldReason::cases() as $r)<option value="{{ $r->value }}" @selected($reason === $r->value)>{{ $r->label() }}</option>@endforeach
+        </select>
+        @error('not_held_reason')<small class="field-err">{{ $message }}</small>@enderror</label>
+      <p class="muted small">المعلم أو الأكاديمية: بتتعمل حلقة تعويض أوتوماتيك في آخر الدفعة. الطالب: الحلقة بتضيع من غير تعويض.</p>
+    </div>
   </section>
 
   <div data-held-section>

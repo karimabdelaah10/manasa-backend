@@ -70,7 +70,7 @@ class TeacherController extends Controller
     {
         $halaqa = $this->mine($request, $halaqaId);
 
-        $halaqa = $report($halaqa, $request->user('api'), $request->boolean('held'), $request->input('students', []));
+        $halaqa = $report($halaqa, $request->user('api'), $request->boolean('held'), $request->input('students', []), $request->input('not_held_reason'));
 
         return new HalaqaResource($halaqa->load('council', 'attendances.student'));
     }

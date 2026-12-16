@@ -32,7 +32,15 @@ Artisan::command('halaqas:renewal-alerts', function (RenewalAlerts $job) {
     $this->info('alerted: '.$job());
 })->purpose('Tell the admins and the teacher a new batch is needed (2 halaqas left)');
 
-Schedule::command('halaqas:escalate-postponements')->everyMinute()->withoutOverlapping(5);
-Schedule::command('halaqas:alert-unreported')->everyFiveMinutes()->withoutOverlapping(10);
-Schedule::command('halaqas:auto-approve')->everyFiveMinutes()->withoutOverlapping(10);
-Schedule::command('halaqas:renewal-alerts')->everyTenMinutes()->withoutOverlapping(10);
+/*
+ * Time zones (brief 098). The app and the database run in UTC. Each job names its zone:
+ *  - the schedule itself (how often it runs) is UTC for all of them: it is only a poll;
+ *  - escalate-postponements: "2 hours before the halaqa" is an absolute duration: UTC instants, no local time;
+ *  - auto-approve: "48 hours after the report" is an absolute duration: UTC instants, no local time;
+ *  - alert-unreported: "midnight" means the end of the halaqa's day in the council TEACHER'S country zone (Zone::of);
+ *  - renewal-alerts: no time rule (it counts halaqas left): UTC.
+ */
+Schedule::command('halaqas:escalate-postponements')->timezone('UTC')->everyMinute()->withoutOverlapping(5);
+Schedule::command('halaqas:alert-unreported')->timezone('UTC')->everyFiveMinutes()->withoutOverlapping(10);
+Schedule::command('halaqas:auto-approve')->timezone('UTC')->everyFiveMinutes()->withoutOverlapping(10);
+Schedule::command('halaqas:renewal-alerts')->timezone('UTC')->everyTenMinutes()->withoutOverlapping(10);

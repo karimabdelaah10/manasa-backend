@@ -93,6 +93,8 @@ Route::prefix('dashboard')->name('dashboard.')->group(function () {
         Route::prefix('halaqas')->name('halaqas.')->group(function () {
             Route::get('/', [HalaqaController::class, 'index'])->name('index');
             Route::post('approve', [HalaqaController::class, 'approveMany'])->name('approve-many');
+            Route::get('{halaqa}', [HalaqaController::class, 'show'])->whereNumber('halaqa')->name('show');
+            Route::post('{halaqa}/reason', [HalaqaController::class, 'changeReason'])->name('reason');
             Route::post('{halaqa}/approve', [HalaqaController::class, 'approve'])->name('approve');
             Route::get('{halaqa}/record', [HalaqaController::class, 'record'])->name('record');
             Route::post('{halaqa}/record', [HalaqaController::class, 'storeRecord'])->name('record.store');
