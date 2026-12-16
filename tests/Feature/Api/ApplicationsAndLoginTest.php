@@ -22,6 +22,11 @@ class ApplicationsAndLoginTest extends TestCase
         $this->seed(DatabaseSeeder::class);
     }
 
+    private function egyptId(): int
+    {
+        return \App\Models\Country::where('iso2', 'EG')->firstOrFail()->id;
+    }
+
     private function prefs(): array
     {
         return ['type' => 'group', 'teacher_gender' => 'any', 'days' => [6, 1], 'times' => ['evening']];
@@ -108,7 +113,7 @@ class ApplicationsAndLoginTest extends TestCase
         Storage::fake('local');
 
         $res = $this->post('/api/v1/applications/teacher', [
-            'name' => 'محمد علي', 'gender' => 'male', 'phone' => '01111111111', 'country_code' => '+20',
+            'name' => 'محمد علي', 'gender' => 'male', 'phone' => '01111111111', 'country_code' => '+20', 'country_id' => $this->egyptId(),
             'password' => 'secret123', 'password_confirmation' => 'secret123',
             'memorized_juz' => 30, 'has_ijazah' => '1', 'riwayat' => ['حفص'], 'years_experience' => 5,
             'teaches' => ['kids', 'adults'], 'availability' => ['6' => ['e'], '1' => ['m', 'e']], 'hours_per_week' => 12,
@@ -130,7 +135,7 @@ class ApplicationsAndLoginTest extends TestCase
     {
         Storage::fake('local');
         $this->post('/api/v1/applications/teacher', [
-            'name' => 'محمد علي', 'gender' => 'male', 'phone' => '01111111112', 'country_code' => '+20',
+            'name' => 'محمد علي', 'gender' => 'male', 'phone' => '01111111112', 'country_code' => '+20', 'country_id' => $this->egyptId(),
             'password' => 'secret123', 'password_confirmation' => 'secret123', 'memorized_juz' => 30,
             'has_ijazah' => '1', 'years_experience' => 5, 'teaches' => ['kids'], 'availability' => ['6' => ['e']],
             'hours_per_week' => 12, 'recitation' => UploadedFile::fake()->create('r.webm', 100, 'audio/webm'), 'agree' => '1',

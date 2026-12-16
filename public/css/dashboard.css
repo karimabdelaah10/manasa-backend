@@ -519,3 +519,16 @@ a.stat:not(.accent):hover { transform: translateY(-2px); }
 }
 @keyframes cred-up { from { transform: translateY(100%); } to { transform: translateY(0); } }
 @media (prefers-reduced-motion: reduce) { .cred-sheet { animation: none !important; } }
+
+/* teacher page: the country is required, and changing it with a rate needs a confirmation */
+.cn-notice { margin: 0 0 16px; padding: 10px 14px; border-radius: 12px; background: var(--bad-bg); color: var(--bad); font-size: 14px; font-weight: 600; }
+.cn-warn-box { margin: 0 0 16px; padding: 12px 14px; border-radius: 12px; background: var(--warn-bg); color: var(--warn); font-size: 14px; font-weight: 500; }
+.cn-warn-box[hidden] { display: none; }
+.cn-warn-box p { margin: 0 0 10px; }
+.cn-warn-box .check { margin: 0; color: var(--warn); font-weight: 600; }
+.cn-warn-box .check input { accent-color: var(--warn); width: 20px; height: 20px; }
+.field-err { display: block; margin-top: 6px; color: var(--bad); font-size: 13px; font-weight: 500; }
+@media (max-width: 1080px) {
+  /* above the sticky save button: the warning is part of the page, the button stays in view under it */
+  .cn-warn-box .check { min-height: 44px; }
+}

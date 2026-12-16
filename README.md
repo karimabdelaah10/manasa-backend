@@ -52,9 +52,10 @@ application, and approving a family activates every child on it.
 }
 ```
 
-`country_id` (optional) must be an active country from `GET /api/v1/countries`; when it is sent,
-`country_code` must equal that country's `phone_code`. The teacher application takes the same
-two fields at the top level (`country_id`, `country_code`).
+In the student application `country_id` is optional; in the **teacher application it is required**
+(a teacher's rate is in his country's currency). It must be an active country from
+`GET /api/v1/countries`, and `country_code` must equal that country's `phone_code`. The teacher
+application takes both at the top level (`country_id`, `country_code`); without `country_id` → 422.
 
 `days` are 0 = Sunday … 6 = Saturday. `type`: individual | group | any.
 `times`: morning | noon | afternoon | evening | night.

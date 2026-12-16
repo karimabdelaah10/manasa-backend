@@ -197,6 +197,27 @@
     });
   }
 
+  /* teacher page: a different country while a rate exists -> a warning under the field and a required confirmation
+     (the server checks the same: confirm_currency_change) */
+  function currencyChange() {
+    var form = document.querySelector('[data-currency-form]');
+    if (!form) return;
+    var sel = form.querySelector('[data-country-select]'), rate = form.querySelector('input[name="hourly_rate"]'),
+        box = form.querySelector('[data-currency-warning]'), text = form.querySelector('[data-currency-warning-text]'),
+        confirm = form.querySelector('[data-currency-confirm]');
+    if (!sel || !rate || !box || !text || !confirm) return;
+    function sync() {
+      var o = sel.options[sel.selectedIndex], value = rate.value.trim() !== '' ? rate.value.trim() : form.dataset.storedRate;
+      var changed = !!form.dataset.storedCountry && sel.value !== '' && sel.value !== form.dataset.storedCountry && value !== '' && value != null;
+      box.hidden = !changed; confirm.disabled = !changed; confirm.required = changed;
+      if (!changed) { confirm.checked = false; return; }
+      var n = parseFloat(value), shown = isNaN(n) ? value : (n % 1 === 0 ? String(n) : n.toFixed(2));
+      var oldCur = form.dataset.oldCurrency ? ' (بدل ' + form.dataset.oldCurrency + ')' : '';
+      text.textContent = 'السعر هيفضل ' + shown + ' بس بعملة ' + o.dataset.countryName + ' (' + o.dataset.currency + ')' + oldCur + ' من غير تحويل. راجع السعر قبل ما تحفظ.';
+    }
+    sel.addEventListener('change', sync); rate.addEventListener('input', sync); sync();
+  }
+
   /* the admin's student form: "for" decides which parts show; children can be added and removed */
   function studentForm() {
     var form = document.querySelector('[data-student-form]');
@@ -245,6 +266,7 @@
   document.addEventListener('DOMContentLoaded', function () {
     copyButtons();
     countrySelects();
+    currencyChange();
     studentForm();
     credentials();
     moreMenu();

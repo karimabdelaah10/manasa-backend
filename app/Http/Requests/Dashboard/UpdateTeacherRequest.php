@@ -22,6 +22,31 @@ class UpdateTeacherRequest extends FormRequest
         return [
             'country_id' => ['sometimes', 'required', 'integer', Rule::exists('countries', 'id')->where('is_active', true)],
             'hourly_rate' => ['sometimes', 'nullable', 'numeric', 'min:0', 'max:99999.99'],
+            // the rate keeps its number in the new currency (no conversion): the admin must confirm it
+            // ("accepted" is an implicit rule — it fails on a missing field — so it is only added when needed)
+            'confirm_currency_change' => $this->changesCurrencyOfARate() ? ['required', 'accepted'] : ['nullable'],
+        ];
+    }
+
+    /** the country changes to another one while a rate exists (the submitted one, or the stored one when the field is not sent) */
+    private function changesCurrencyOfARate(): bool
+    {
+        $teacher = $this->route('teacher');
+        // no stored country = no old currency, so nothing changes currency
+        if (! $teacher->country_id || ! $this->has('country_id') || (int) $this->input('country_id') === (int) $teacher->country_id) {
+            return false;
+        }
+        $rate = $this->has('hourly_rate') ? $this->input('hourly_rate') : $teacher->hourly_rate;
+
+        return $rate !== null && $rate !== '';
+    }
+
+    public function messages(): array
+    {
+        return [
+            'confirm_currency_change.required' => 'أكّد إنك فاهم إن السعر مش هيتحوّل للعملة الجديدة.',
+            'confirm_currency_change.accepted' => 'أكّد إنك فاهم إن السعر مش هيتحوّل للعملة الجديدة.',
+            'country_id.required' => 'لازم تحدد دولة المعلم.',
         ];
     }
 
@@ -40,6 +65,6 @@ class UpdateTeacherRequest extends FormRequest
 
     public function attributes(): array
     {
-        return ['country_id' => 'الدولة', 'hourly_rate' => 'سعر الساعة'];
+        return ['country_id' => 'الدولة', 'hourly_rate' => 'سعر الساعة', 'confirm_currency_change' => 'تأكيد تغيير العملة'];
     }
 }

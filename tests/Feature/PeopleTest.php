@@ -236,6 +236,84 @@ class PeopleTest extends TestCase
         $this->assertSame('100.00', $t->fresh()->hourly_rate);
     }
 
+    /* ---------- the teacher's country is required (095) ---------- */
+
+    private function saudi(): Country
+    {
+        return Country::create([
+            'name_ar' => 'السعودية', 'name_en' => 'Saudi Arabia', 'iso2' => 'SA', 'phone_code' => '+966',
+            'currency_code' => 'SAR', 'currency_name_ar' => 'ريال سعودي', 'currency_symbol' => 'ر.س',
+            'timezone' => 'Asia/Riyadh', 'is_active' => true, 'sort' => 2,
+        ]);
+    }
+
+    public function test_creating_a_teacher_from_the_dashboard_needs_a_country(): void
+    {
+        $this->actingAs($this->superAdmin())->post('/dashboard/teachers', [
+            'name' => 'بلا دولة', 'gender' => 'male', 'phone' => '01777777777',
+        ])->assertSessionHasErrors('country_id');
+        $this->assertSame(0, User::where('phone', '01777777777')->count());
+    }
+
+    public function test_an_update_cannot_empty_the_teachers_country(): void
+    {
+        $a = $this->admin();
+        $t = $this->teacher($a);
+
+        $this->actingAs($a)->put("/dashboard/teachers/{$t->id}", ['country_id' => ''])->assertSessionHasErrors('country_id');
+        $this->assertSame($this->egypt->id, $t->fresh()->country_id);
+    }
+
+    public function test_changing_the_country_of_a_teacher_with_a_rate_needs_the_confirmation(): void
+    {
+        $a = $this->admin();
+        $t = $this->teacher($a, over: ['hourly_rate' => '150.00']);
+        $sa = $this->saudi();
+
+        $this->actingAs($a)->put("/dashboard/teachers/{$t->id}", ['country_id' => $sa->id])->assertSessionHasErrors('confirm_currency_change');
+        $this->actingAs($a)->put("/dashboard/teachers/{$t->id}", ['country_id' => $sa->id, 'confirm_currency_change' => '0'])->assertSessionHasErrors('confirm_currency_change');
+        $t->refresh();
+        $this->assertSame($this->egypt->id, $t->country_id, 'nothing saved without the confirmation');
+        $this->assertSame('150.00', $t->hourly_rate);
+        $this->assertDatabaseMissing('audit_logs', ['action' => 'teacher.updated', 'subject_id' => $t->id]);
+
+        $this->actingAs($a)->put("/dashboard/teachers/{$t->id}", ['country_id' => $sa->id, 'confirm_currency_change' => '1'])
+            ->assertSessionHasNoErrors()->assertRedirect("/dashboard/teachers/{$t->id}");
+        $t = $t->fresh()->load('country');
+        $this->assertSame($sa->id, $t->country_id);
+        $this->assertSame('150.00', $t->hourly_rate, 'the number is kept, no conversion');
+        $this->assertSame('150 ر.س', $t->formattedRate());
+
+        $log = AuditLog::where('action', 'teacher.updated')->where('subject_id', $t->id)->firstOrFail();
+        $this->assertSame($this->egypt->id, $log->before['country_id']);
+        $this->assertSame($sa->id, $log->after['country_id']);
+        $this->assertSame('150.00', $log->before['hourly_rate']);
+        $this->assertSame('150.00', $log->after['hourly_rate']);
+    }
+
+    public function test_the_same_country_or_a_teacher_with_no_rate_needs_no_confirmation(): void
+    {
+        $a = $this->admin();
+        $withRate = $this->teacher($a, over: ['hourly_rate' => '150.00']);
+        $noRate = $this->teacher($a, 'بلا سعر');
+        $sa = $this->saudi();
+
+        $this->actingAs($a)->put("/dashboard/teachers/{$withRate->id}", ['country_id' => $this->egypt->id])->assertSessionHasNoErrors();
+        $this->actingAs($a)->put("/dashboard/teachers/{$noRate->id}", ['country_id' => $sa->id])->assertSessionHasNoErrors();
+        $this->assertSame($sa->id, $noRate->fresh()->country_id);
+    }
+
+    public function test_the_teacher_page_warns_when_there_is_no_country_and_disables_the_rate(): void
+    {
+        $a = $this->admin();
+        $t = $this->teacher($a, 'قديم', country: false);
+
+        $this->actingAs($a)->get("/dashboard/teachers/{$t->id}")->assertOk()
+            ->assertSee('لازم تحدد دولة المعلم')
+            ->assertSee('data-currency-warning', false)
+            ->assertSee('فهمت، السعر مش هيتحوّل');
+    }
+
     /* ---------- creating accounts ---------- */
 
     public function test_an_admin_creates_a_teacher_who_is_active_under_him_with_a_password_shown_once(): void

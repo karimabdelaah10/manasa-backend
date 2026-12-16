@@ -186,6 +186,15 @@ class CountriesTest extends TestCase
         $this->assertSame(0, User::where('phone', '01222222229')->count());
     }
 
+    public function test_the_teacher_application_needs_a_country(): void
+    {
+        \Illuminate\Support\Facades\Storage::fake('local');
+
+        $this->post('/api/v1/applications/teacher', $this->teacherBody(), ['Accept' => 'application/json'])
+            ->assertUnprocessable()->assertJsonValidationErrors('country_id');
+        $this->assertSame(0, User::where('phone', '01111111119')->count());
+    }
+
     public function test_the_teacher_application_takes_country_id_and_refuses_bad_ones(): void
     {
         \Illuminate\Support\Facades\Storage::fake('local');

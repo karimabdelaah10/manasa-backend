@@ -24,25 +24,41 @@
     @if($canEdit)
       <section class="card">
         <div class="card-head"><h2>الدولة وسعر الساعة</h2></div>
-        <form method="post" action="{{ route('dashboard.teachers.update', $teacher) }}" class="cn-form">
+        <form method="post" action="{{ route('dashboard.teachers.update', $teacher) }}" class="cn-form" data-currency-form
+          data-stored-country="{{ $teacher->country_id }}" data-stored-rate="{{ $teacher->hourly_rate }}"
+          data-old-currency="{{ $teacher->country?->currency_symbol }}">
           @csrf @method('PUT')
+          @unless($teacher->country_id)
+            <p class="cn-notice" role="alert">لازم تحدد دولة المعلم. سعر الساعة بيتحسب بعملة دولته، ومش هينفع تكتبه قبل ما تحفظ الدولة.</p>
+          @endunless
           <div class="cn-grid">
-            <label class="field"><span>الدولة</span>
-              <select name="country_id" required>
+            <div class="field">
+              <label for="teacher-country"><span>الدولة</span></label>
+              <select id="teacher-country" name="country_id" required data-country-select>
                 @unless($teacher->country_id)<option value="">اختار الدولة</option>@endunless
                 @foreach($countries as $c)
-                  <option value="{{ $c->id }}" @selected((int) old('country_id', $teacher->country_id) === $c->id)>{{ $c->name_ar }} ({{ $c->currency_code }})</option>
+                  <option value="{{ $c->id }}" data-currency="{{ $c->currency_symbol }}" data-currency-code="{{ $c->currency_code }}" data-country-name="{{ $c->name_ar }}"
+                    @selected((int) old('country_id', $teacher->country_id) === $c->id)>{{ $c->name_ar }} ({{ $c->currency_code }})</option>
                 @endforeach
-              </select></label>
-            <label class="field"><span>سعر الساعة <small class="muted">بعملة الدولة {{ $teacher->country ? '('.$teacher->country->currency_symbol.')' : '' }}</small></span>
+              </select>
+              @error('country_id')<small class="field-err">{{ $message }}</small>@enderror
+            </div>
+            <label class="field"><span>سعر الساعة <small class="muted">بعملة الدولة <b data-currency-symbol>{{ $teacher->country?->currency_symbol }}</b></small></span>
               <input name="hourly_rate" type="number" step="0.01" min="0" max="99999.99" dir="ltr" inputmode="decimal"
-                value="{{ old('hourly_rate', $teacher->hourly_rate) }}"></label>
+                value="{{ old('hourly_rate', $teacher->hourly_rate) }}" @disabled(! $teacher->country_id)></label>
           </div>
-          @unless($teacher->country_id)
-            <p class="muted small">اختار الدولة الأول، وبعدين اكتب السعر (بيتحسب بعملة الدولة).</p>
-          @else
-            <p class="muted small">لو غيّرت الدولة، السعر هيتحسب بعملة الدولة الجديدة من غير تحويل.</p>
-          @endunless
+
+          {{-- shown by dashboard.js when the country select changes to another country and a rate exists --}}
+          <div class="cn-warn-box" data-currency-warning role="alert" hidden>
+            <p data-currency-warning-text></p>
+            <label class="check"><input type="checkbox" name="confirm_currency_change" value="1" data-currency-confirm disabled @checked(old('confirm_currency_change'))>
+              <span>فهمت، السعر مش هيتحوّل</span></label>
+          </div>
+          @error('confirm_currency_change')<p class="field-err" role="alert">{{ $message }}</p>@enderror
+
+          @if($teacher->country_id)
+            <p class="muted small">لو غيّرت الدولة، السعر هيفضل بنفس الرقم بعملة الدولة الجديدة من غير تحويل.</p>
+          @endif
           <div class="form-actions"><button class="btn gold">حفظ</button></div>
         </form>
       </section>
