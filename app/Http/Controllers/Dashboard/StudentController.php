@@ -29,9 +29,10 @@ class StudentController extends Controller
             ->with(['country', 'roles', 'children' => fn ($c) => $c->whereIn('users.id', clone $mine)->orderBy('users.id')])
             ->when($q !== '', fn ($w) => $w->where(fn ($x) => $x
                 ->where('users.name', 'like', "%$q%")->orWhere('users.phone', 'like', "%$q%")
-                // a self-join: inside it the children's table is aliased, so the columns stay unqualified
+                // a self-join: inside it the children's table is aliased, so use the relation's own qualified columns
                 ->orWhereHas('children', fn ($c) => $c->where(fn ($k) => $k
-                    ->where('name', 'like', "%$q%")->orWhere('student_number', 'like', "%$q%")))))
+                    ->where($c->qualifyColumn('name'), 'like', "%$q%")
+                    ->orWhere($c->qualifyColumn('student_number'), 'like', "%$q%")))))
             ->orderBy('users.name')
             ->paginate(15)
             ->withQueryString();

@@ -10,6 +10,26 @@
   <a class="stat" href="{{ route('dashboard.teachers.index', ['status' => 'active']) }}"><small>معلمين مفعّلين</small><b data-count="{{ $stats['teachers'] }}">{{ $stats['teachers'] }}</b></a>
 </section>
 
+@if($alerts->isNotEmpty())
+<section class="card attn" id="attention">
+  <div class="card-head"><h2>محتاج انتباهك <span class="tag"><b>{{ $alertTotal }}</b></span></h2>
+    <a class="link" href="{{ route('dashboard.halaqas.index') }}">الحلقات</a></div>
+  @foreach($alerts as $al)
+    @php
+      $href = match ($al->type) {
+        \App\Models\Alert::UNREPORTED => route('dashboard.halaqas.index', ['tab' => 'unreported']),
+        \App\Models\Alert::RENEWAL => route('dashboard.councils.show', $al->council_id).'#batches',
+        default => route('dashboard.halaqas.index', ['tab' => 'requests']),
+      };
+    @endphp
+    <div class="attn-row">
+      <a class="grow" href="{{ $href }}"><b>{{ $al->subject }}</b><small>{{ $al->created_at->diffForHumans() }}</small></a>
+      <form method="post" action="{{ route('dashboard.alerts.read', $al) }}">@csrf<button class="btn ghost sm">تمام</button></form>
+    </div>
+  @endforeach
+</section>
+@endif
+
 <section class="card">
   <div class="card-head"><h2>أحدث الطلبات اللي محتاجة مراجعة</h2>
     <a class="link" href="{{ route('dashboard.applications.index') }}">كل الطلبات</a></div>

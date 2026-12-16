@@ -532,3 +532,77 @@ a.stat:not(.accent):hover { transform: translateY(-2px); }
   /* above the sticky save button: the warning is part of the page, the button stays in view under it */
   .cn-warn-box .check { min-height: 44px; }
 }
+
+/* =========================================================
+   Councils and batches (brief 097)
+   ========================================================= */
+.st-confirmed, .st-held, .st-individual, .st-present { background: var(--ok-bg); color: var(--ok); }
+.st-scheduled, .st-group { background: var(--info-bg); color: var(--info); }
+.st-finished, .st-ended, .st-cancelled, .st-not_held { background: var(--cream); color: var(--muted); }
+.st-paused, .st-postponed, .st-excused { background: var(--warn-bg); color: var(--warn); }
+.st-teacher_absent, .st-absent { background: var(--bad-bg); color: var(--bad); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.filter-field { margin: 0; }
+.filter-field select { min-width: 190px; }
+.sub-h { margin: 18px 0 10px; font-family: var(--f-display); font-size: 17px; color: var(--deep); }
+.pad { padding-inline: 18px; }
+.card-head.pad { padding-top: 16px; }
+.slot-row { display: grid; grid-template-columns: 1.3fr 1fr 1fr auto; gap: 10px; align-items: end; margin-bottom: 4px; }
+.slot-row .field { margin-bottom: 10px; }
+.slot-row .btn { margin-bottom: 10px; min-height: 44px; }
+.col.narrow .slot-row { grid-template-columns: 1fr 1fr; }
+.col.narrow .slot-row .slot-remove { grid-column: 1 / -1; margin-top: -6px; }
+.picker-search { margin: 0 0 10px; min-width: 0; }
+[data-picker-item][hidden] { display: none !important; }
+.add-student { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 4px; }
+.new-batch { margin-top: 16px; }
+.cn-form .pick-list { max-height: 320px; }
+
+/* =========================================================
+   Halaqas: approval queue, record form, alerts (brief 097, part B)
+   ========================================================= */
+.seg-n { font-style: normal; font-size: 12px; margin-inline-start: 4px; opacity: .75; }
+.zone-note { margin: -4px 4px 12px; }
+.h-row { display: flex; align-items: flex-start; gap: 14px; padding: 14px 18px; border-top: 1px solid var(--line); }
+.h-row .grow { flex: 1; min-width: 0; }
+.h-row .grow > b { display: block; }
+.h-row small { display: block; color: var(--muted); font-size: 13px; margin-top: 2px; }
+.h-row small .pill { margin-inline-end: 4px; }
+.h-check { padding-top: 4px; }
+.h-check input { width: 20px; height: 20px; accent-color: var(--deep); }
+.h-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.h-why { color: var(--warn) !important; font-weight: 500; }
+.h-reason { color: var(--ink) !important; font-size: 14px !important; }
+.h-req { flex-wrap: wrap; }
+.h-decide { display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap; }
+.h-decide .field { margin: 0; }
+.cn-notice.warnish { background: var(--warn-bg); color: var(--warn); }
+.att-chips { margin-bottom: 14px; }
+.rng { display: grid; grid-template-columns: 90px repeat(4, minmax(0, 1fr)); gap: 0 12px; align-items: end; margin-bottom: 4px; }
+.rng > b { padding-bottom: 20px; color: var(--deep); }
+.rng-hint { grid-column: 2 / -1; margin: -8px 0 10px; }
+.card textarea { font: inherit; border: 1px solid var(--line); background: #FFFDF8; border-radius: 11px; padding: 11px 13px; width: 100%; }
+.attn { border-inline-start: 4px solid var(--gold); }
+.attn-row { display: flex; align-items: center; gap: 12px; padding: 11px 6px; }
+.attn-row + .attn-row { border-top: 1px solid var(--line); }
+.attn-row .grow { flex: 1; min-width: 0; }
+.attn-row small { display: block; color: var(--muted); font-size: 13px; }
+.table.t-people td.c-act { white-space: nowrap; }
+@media (max-width: 1080px) {
+  .h-row { flex-wrap: wrap; padding: 14px 16px; }
+  .h-actions { width: 100%; }
+  .h-actions .btn { flex: 1; min-height: 44px; }
+  .h-decide { width: 100%; flex-direction: column; align-items: stretch; }
+  .rng { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .rng > b { grid-column: 1 / -1; padding-bottom: 6px; }
+  .rng-hint { grid-column: 1 / -1; margin: 0 0 10px; }
+  .table.t-people td.c-act { display: flex; gap: 8px; grid-column: 1 / -1; grid-row: 3; margin-top: 6px; }
+  .table.t-people td.c-act .btn { flex: 1; min-height: 40px; }
+  .attn-row .btn { min-height: 40px; }
+}
+@media (max-width: 1080px) {
+  .slot-row { grid-template-columns: 1fr 1fr; }
+  .slot-row .slot-remove { grid-column: 1 / -1; margin-top: -4px; }
+  .filter-field select { width: 100%; }
+  .new-batch .btn { min-height: 48px; }
+}

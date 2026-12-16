@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Casts\UtcDateTime;
 use App\Enums\HalaqaStatus;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -19,10 +20,10 @@ class Halaqa extends Model
     {
         return [
             'status' => HalaqaStatus::class,
-            'scheduled_at' => 'datetime',
-            'reported_at' => 'datetime',
-            'approved_at' => 'datetime',
-            'unreported_alerted_at' => 'datetime',
+            'scheduled_at' => UtcDateTime::class,
+            'reported_at' => UtcDateTime::class,
+            'approved_at' => UtcDateTime::class,
+            'unreported_alerted_at' => UtcDateTime::class,
             'is_makeup' => 'boolean',
             'auto_approved' => 'boolean',
             'locked' => 'boolean',
@@ -47,6 +48,17 @@ class Halaqa extends Model
     public function postponementRequests(): HasMany
     {
         return $this->hasMany(PostponementRequest::class);
+    }
+
+    public function hasPendingPostponement(): bool
+    {
+        return $this->postponementRequests()->where('status', 'pending')->exists();
+    }
+
+    /** the teacher's report was saved (held or not held) */
+    public function isReported(): bool
+    {
+        return $this->reported_at !== null;
     }
 
     public function isApproved(): bool

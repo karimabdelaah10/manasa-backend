@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Casts\UtcDateTime;
 use App\Enums\PostponementStatus;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -15,7 +16,7 @@ class PostponementRequest extends Model
 
     protected function casts(): array
     {
-        return ['status' => PostponementStatus::class, 'decided_at' => 'datetime', 'escalated_at' => 'datetime'];
+        return ['status' => PostponementStatus::class, 'decided_at' => UtcDateTime::class, 'escalated_at' => UtcDateTime::class];
     }
 
     public function halaqa(): BelongsTo

@@ -28,7 +28,10 @@
   <p class="loader-count"><b data-loader-num>٠</b>٪</p>
 </div>
 @auth
-  @php $openCount = \App\Models\RegistrationRequest::whereIn('status', ['pending', 'needs_info'])->count(); @endphp
+  @php
+    $openCount = \App\Models\RegistrationRequest::whereIn('status', ['pending', 'needs_info'])->count();
+    $alertCount = \App\Models\Alert::openFor(auth()->user())->count();
+  @endphp
   <div class="shell">
     <aside class="side" id="side">
       <div class="symbols-layer side-symbols" data-symbols="side" data-density=".45"></div>
@@ -55,7 +58,14 @@
           <a href="{{ route('dashboard.countries.index') }}" @class(['on' => request()->routeIs('dashboard.countries.*')])>
             <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"/></svg>الدول</a>
         @endif
-        <span class="nav-soon"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>المجالس <i>قريبًا</i></span>
+        <a href="{{ route('dashboard.councils.index') }}" @class(['on' => request()->routeIs('dashboard.councils.*')])>
+          <svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>المجالس</a>
+        <a href="{{ route('dashboard.halaqas.index') }}" @class(['on' => request()->routeIs('dashboard.halaqas.*')])>
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>الحلقات
+          @if($alertCount > 0)
+            <em class="badge">{{ $alertCount }}</em>
+          @endif
+        </a>
         <span class="nav-soon"><svg viewBox="0 0 24 24"><path d="M3 7h18v12H3zM3 11h18M7 15h3"/></svg>الحسابات <i>قريبًا</i></span>
       </nav>
       <div class="me">
@@ -96,7 +106,7 @@
     <a class="tab" href="{{ route('dashboard.teachers.index') }}" @if(request()->routeIs('dashboard.teachers.*')) aria-current="page" @endif>
       <svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 4a3.5 3.5 0 0 1 0 7M21 20c0-2.6-1.6-4.8-4-5.6"/></svg>المعلمون</a>
     <button class="tab" type="button" aria-expanded="false" aria-controls="mobile-menu" data-menu-toggle>
-      <svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/></svg>المزيد</button>
+      <span class="tab-ic"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/></svg>@if($alertCount > 0)<em class="tab-badge">{{ $alertCount }}</em>@endif</span>المزيد</button>
   </nav>
   <div class="mobile-menu" id="mobile-menu" data-mobile-menu>
     <ul>
@@ -108,7 +118,8 @@
         <li><a href="{{ route('dashboard.admins.index') }}">الأدمنز<svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></a></li>
         <li><a href="{{ route('dashboard.countries.index') }}">الدول<svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></a></li>
       @endif
-      <li><span class="mm-soon">المجالس <i>قريبًا</i></span></li>
+      <li><a href="{{ route('dashboard.councils.index') }}">المجالس<svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></a></li>
+      <li><a href="{{ route('dashboard.halaqas.index') }}"><span>الحلقات@if($alertCount > 0) <em class="badge">{{ $alertCount }}</em>@endif</span><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></a></li>
       <li><span class="mm-soon">الحسابات <i>قريبًا</i></span></li>
     </ul>
     <div class="menu-actions">

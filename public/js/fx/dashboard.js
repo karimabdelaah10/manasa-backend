@@ -263,7 +263,72 @@
     if (card && M.sparkle && !reduce) setTimeout(function () { M.sparkle(card, 18); }, 500);
   }
 
+  /* councils: weekly slot rows (add / remove), the student picker (search, one-only for individual), the teacher's zone */
+  function councilForm() {
+    document.querySelectorAll('[data-slots]').forEach(function (list) {
+      var scope = list.parentElement, tpl = scope.querySelector('[data-slot-template]'), add = scope.querySelector('[data-slot-add]');
+      function nextIndex() {
+        var max = -1;
+        list.querySelectorAll('[name^="slots["]').forEach(function (el) { var m = el.name.match(/^slots\[(\d+)\]/); if (m) max = Math.max(max, +m[1]); });
+        return max + 1;
+      }
+      if (add) add.addEventListener('click', function () {
+        var wrap = document.createElement('div');
+        wrap.innerHTML = tpl.innerHTML.replace(/__i__/g, nextIndex());
+        var row = wrap.firstElementChild;
+        list.appendChild(row); haptic();
+        if (!reduce && window.gsap) gsap.from(row, { y: 12, autoAlpha: 0, duration: .4, ease: 'power3.out', clearProps: 'all' });
+      });
+      list.addEventListener('click', function (e) {
+        var rm = e.target.closest('[data-slot-remove]');
+        if (!rm || list.querySelectorAll('[data-slot]').length < 2) return;
+        rm.closest('[data-slot]').remove(); haptic();
+      });
+    });
+
+    document.querySelectorAll('[data-picker]').forEach(function (pk) {
+      var items = pk.querySelectorAll('[data-picker-item]'), search = pk.querySelector('[data-picker-search]');
+      if (search) search.addEventListener('input', function () {
+        var q = search.value.trim().toLowerCase();
+        items.forEach(function (it) { it.hidden = q !== '' && it.dataset.text.toLowerCase().indexOf(q) === -1; });
+      });
+    });
+
+    var form = document.querySelector('form[data-council-form][action$="/councils"]');
+    if (!form) return;
+    var picker = form.querySelector('[data-picker]');
+    function individual() { var t = form.querySelector('input[name="type"]:checked'); return !!t && t.value === 'individual'; }
+    function limit(changed) {
+      if (!individual()) return;
+      picker.querySelectorAll('input:checked').forEach(function (i) { if (i !== changed) i.checked = false; });
+    }
+    form.addEventListener('change', function (e) {
+      if (e.target.name === 'type') limit(null);
+      if (e.target.closest('[data-picker]') && e.target.checked) limit(e.target);
+    });
+    var sel = form.querySelector('[data-teacher-select]'), zone = form.querySelector('[data-teacher-zone]');
+    function syncZone() { var o = sel.options[sel.selectedIndex]; zone.textContent = (o && o.dataset.zone) || '—'; }
+    sel.addEventListener('change', syncZone); syncZone();
+    limit(null);
+  }
+
+  /* the admin's record form: "not held" hides (and stops sending) the per-student part */
+  function recordForm() {
+    var form = document.querySelector('[data-record-form]');
+    if (!form) return;
+    var part = form.querySelector('[data-held-section]');
+    function sync() {
+      var picked = form.querySelector('input[data-held]:checked'), on = !picked || picked.value === '1';
+      part.hidden = !on;
+      part.querySelectorAll('input, select, textarea').forEach(function (i) { i.disabled = !on; });
+    }
+    form.addEventListener('change', function (e) { if (e.target.matches('[data-held]')) sync(); });
+    sync();
+  }
+
   document.addEventListener('DOMContentLoaded', function () {
+    recordForm();
+    councilForm();
     copyButtons();
     countrySelects();
     currencyChange();

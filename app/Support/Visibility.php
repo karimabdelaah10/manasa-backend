@@ -5,6 +5,7 @@ namespace App\Support;
 use App\Enums\Role;
 use App\Enums\UserStatus;
 use App\Models\AdminTeacherAssignment;
+use App\Models\Council;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
@@ -32,6 +33,14 @@ class Visibility
         $q = User::query()->role(Role::Teacher->value)->where('users.status', '!=', UserStatus::Rejected->value);
 
         return $actor->isSuperAdmin() ? $q : $q->whereIn('users.id', self::myTeacherIds($actor));
+    }
+
+    /** councils: the super admin sees all; an admin only those of the teachers he is responsible for now */
+    public static function councils(User $actor): Builder
+    {
+        $q = Council::query();
+
+        return $actor->isSuperAdmin() ? $q : $q->whereIn('councils.teacher_id', self::myTeacherIds($actor));
     }
 
     /** student accounts: account owners who study, and children */

@@ -5,6 +5,13 @@ use App\Http\Controllers\Dashboard\AccountController;
 use App\Http\Controllers\Dashboard\AdminController;
 use App\Http\Controllers\Dashboard\ApplicationController;
 use App\Http\Controllers\Dashboard\AuthController;
+use App\Http\Controllers\Dashboard\AlertController;
+use App\Http\Controllers\Dashboard\CouncilController;
+use App\Http\Controllers\Dashboard\HalaqaController;
+use App\Http\Controllers\Dashboard\PostponementController;
+use App\Models\Alert;
+use App\Models\Halaqa;
+use App\Models\PostponementRequest;
 use App\Http\Controllers\Dashboard\CountryController;
 use App\Http\Controllers\Dashboard\HomeController;
 use App\Http\Controllers\Dashboard\StudentController;
@@ -23,6 +30,11 @@ Route::redirect('/', '/dashboard');
  */
 Route::bind('teacher', fn ($id) => Visibility::teachers(request()->user())->findOrFail($id));
 Route::bind('family', fn ($id) => Visibility::families(request()->user())->findOrFail($id));
+Route::bind('council', fn ($id) => Visibility::councils(request()->user())->findOrFail($id));
+// halaqas and requests: only those of councils the user may see (anything else is a 404)
+Route::bind('halaqa', fn ($id) => Halaqa::whereIn('council_id', Visibility::councils(request()->user())->select('councils.id'))->findOrFail($id));
+Route::bind('postponement', fn ($id) => PostponementRequest::whereHas('halaqa', fn ($h) => $h->whereIn('council_id', Visibility::councils(request()->user())->select('councils.id')))->findOrFail($id));
+Route::bind('alert', fn ($id) => Alert::where('user_id', request()->user()->id)->findOrFail($id));
 Route::bind('admin', fn ($id) => User::role(Role::Admin->value)->findOrFail($id));
 Route::bind('account', function ($id) {
     $user = User::findOrFail($id);
@@ -66,6 +78,29 @@ Route::prefix('dashboard')->name('dashboard.')->group(function () {
             Route::post('/', [StudentController::class, 'store'])->name('store');
             Route::get('{family}', [StudentController::class, 'show'])->name('show');
         });
+
+        Route::prefix('councils')->name('councils.')->group(function () {
+            Route::get('/', [CouncilController::class, 'index'])->name('index');
+            Route::get('create', [CouncilController::class, 'create'])->name('create');
+            Route::post('/', [CouncilController::class, 'store'])->name('store');
+            Route::get('{council}', [CouncilController::class, 'show'])->name('show');
+            Route::post('{council}/students', [CouncilController::class, 'addStudent'])->name('students.add');
+            Route::put('{council}/slots', [CouncilController::class, 'updateSlots'])->name('slots.update');
+            Route::post('{council}/batches', [CouncilController::class, 'storeBatch'])->name('batches.store');
+            Route::post('{council}/batches/{batch}/confirm', [CouncilController::class, 'confirmBatch'])->name('batches.confirm');
+        });
+
+        Route::prefix('halaqas')->name('halaqas.')->group(function () {
+            Route::get('/', [HalaqaController::class, 'index'])->name('index');
+            Route::post('approve', [HalaqaController::class, 'approveMany'])->name('approve-many');
+            Route::post('{halaqa}/approve', [HalaqaController::class, 'approve'])->name('approve');
+            Route::get('{halaqa}/record', [HalaqaController::class, 'record'])->name('record');
+            Route::post('{halaqa}/record', [HalaqaController::class, 'storeRecord'])->name('record.store');
+            Route::get('{halaqa}/teacher-absent', [HalaqaController::class, 'teacherAbsentForm'])->name('teacher-absent');
+            Route::post('{halaqa}/teacher-absent', [HalaqaController::class, 'teacherAbsent'])->name('teacher-absent.store');
+        });
+        Route::post('postponements/{postponement}/decide', [PostponementController::class, 'decide'])->name('postponements.decide');
+        Route::post('alerts/{alert}/read', [AlertController::class, 'read'])->name('alerts.read');
 
         Route::prefix('accounts/{account}')->name('accounts.')->group(function () {
             Route::post('suspend', [AccountController::class, 'suspend'])->name('suspend');

@@ -6,6 +6,7 @@ use App\Enums\RequestStatus;
 use App\Enums\RequestType;
 use App\Enums\UserStatus;
 use App\Http\Controllers\Controller;
+use App\Models\Alert;
 use App\Models\RegistrationRequest;
 use App\Support\Visibility;
 use Illuminate\Http\Request;
@@ -28,6 +29,9 @@ class HomeController extends Controller
                 'teachers' => Visibility::teachers($actor)->where('users.status', UserStatus::Active)->count(),
             ],
             'latest' => (clone $open)->with('user')->latest()->limit(6)->get(),
+            // «محتاج انتباهك»: unreported halaqas, escalated postponements, renewals
+            'alerts' => Alert::openFor($actor)->latest('id')->limit(15)->get(),
+            'alertTotal' => Alert::openFor($actor)->count(),
         ]);
     }
 }

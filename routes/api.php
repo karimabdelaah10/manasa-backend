@@ -1,6 +1,10 @@
 <?php
 
+use App\Http\Controllers\Api\V1\AlertController;
 use App\Http\Controllers\Api\V1\ApplicationController;
+use App\Http\Controllers\Api\V1\StudentController;
+use App\Http\Controllers\Api\V1\TeacherController;
+use App\Http\Middleware\EnsureRole;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\CountryController;
 use App\Http\Middleware\EnsureActiveAccount;
@@ -19,6 +23,31 @@ Route::prefix('v1')->group(function () {
         Route::middleware(EnsureActiveAccount::class)->group(function () {
             Route::get('auth/me', [AuthController::class, 'me']);
             Route::post('auth/refresh', [AuthController::class, 'refresh']);
+
+            // alerts for anyone (renewal for the teacher, a new request for the teacher...)
+            Route::get('alerts', [AlertController::class, 'index']);
+            Route::post('alerts/{alertId}/read', [AlertController::class, 'read'])->whereNumber('alertId');
+
+            // teacher (parameter names end in "Id" on purpose: the dashboard has its own {halaqa} / {council} bindings)
+            Route::middleware(EnsureRole::class.':teacher')->prefix('teacher')->group(function () {
+                Route::get('councils', [TeacherController::class, 'councils']);
+                Route::get('councils/{councilId}/halaqas', [TeacherController::class, 'halaqas'])->whereNumber('councilId');
+                Route::get('halaqas/{halaqaId}', [TeacherController::class, 'halaqa'])->whereNumber('halaqaId');
+                Route::post('halaqas/{halaqaId}/report', [TeacherController::class, 'report'])->whereNumber('halaqaId');
+                Route::get('postponement-requests', [TeacherController::class, 'postponementRequests']);
+                Route::post('postponement-requests/{requestId}/accept', [TeacherController::class, 'accept'])->whereNumber('requestId');
+                Route::post('postponement-requests/{requestId}/reject', [TeacherController::class, 'reject'])->whereNumber('requestId');
+            });
+
+            // student and guardian (a guardian acts for his children only)
+            Route::middleware(EnsureRole::class.':student,guardian')->prefix('student')->group(function () {
+                Route::get('councils', [StudentController::class, 'councils']);
+                Route::get('halaqas', [StudentController::class, 'halaqas']);
+                Route::get('halaqas/{halaqaId}', [StudentController::class, 'halaqa'])->whereNumber('halaqaId');
+                Route::get('reports', [StudentController::class, 'reports']);
+                Route::post('halaqas/{halaqaId}/postponement-requests', [StudentController::class, 'requestPostponement'])->whereNumber('halaqaId');
+                Route::get('postponement-requests', [StudentController::class, 'postponementRequests']);
+            });
         });
     });
 
