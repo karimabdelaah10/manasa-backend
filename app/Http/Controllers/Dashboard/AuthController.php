@@ -1,0 +1,49 @@
+<?php
+
+namespace App\Http\Controllers\Dashboard;
+
+use App\Http\Controllers\Controller;
+use App\Models\User;
+use App\Support\Phone;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\ValidationException;
+use Illuminate\View\View;
+
+class AuthController extends Controller
+{
+    public function show(): View
+    {
+        return view('dashboard.auth.login');
+    }
+
+    public function login(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'phone' => ['required', 'string', 'max:20'],
+            'password' => ['required', 'string'],
+        ]);
+
+        $user = User::where('phone', Phone::normalize($data['phone']))->whereNull('student_number')->latest('id')->first();
+
+        if (! $user || ! Hash::check($data['password'], $user->password) || ! $user->isActive() || ! $user->canUseDashboard()) {
+            throw ValidationException::withMessages(['phone' => 'رقم الموبايل أو كلمة المرور غير صحيحة.']);
+        }
+
+        Auth::guard('web')->login($user, $request->boolean('remember'));
+        $request->session()->regenerate();
+
+        return redirect()->intended(route('dashboard.home'));
+    }
+
+    public function logout(Request $request): RedirectResponse
+    {
+        Auth::guard('web')->logout();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        return redirect()->route('dashboard.login');
+    }
+}
