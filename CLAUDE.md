@@ -1,47 +1,30 @@
-<laravel-boost-guidelines>
-# Laravel Application
+# Manasa backend (رتّل / أُنس)
 
-This repository contains a Laravel application. Complete the following setup before working on the user's request.
+## What this is
+- Backend of the رتّل / أُنس Quran academy: a JWT API for `manasa-frontend` + a Blade admin dashboard at `/dashboard`.
+- Laravel 13, MySQL, Redis, Docker (`docker compose`, app on port 8085).
+- Business spec: roles, councils (مجالس), halaqas (table `halaqas`, not `sessions`), batches.
 
-## Prerequisites
+## Ask Karim before any decision
+If something is unclear or does not fit the brief, stop and ask in the report. Do not decide on your own.
 
-Verify that PHP and Composer are available:
+## Mobile rule (every page)
+On phones (below 1080px) every page follows the frontend's app shell, never a shrunk web page:
+sticky deep top bar + floating bottom tab bar + the "المزيد" full menu + bottom sheets instead of dialogs.
+Desktop (above 1080px): the sidebar.
+Reference: `manasa-frontend/css/app.css` ("Phones"), `css/header.css` (`.tabbar`, `.mobile-menu`), `js/app.js`, `js/header.js`. Read it, do not edit it.
 
-```sh
-php -v
-composer -V
-```
+## Motion
+Use the platform's motion from `public/js/fx/`. These are copies of the frontend files: never edit them
+(`symbols.js`, `sparkle.js`, `pageturn.js`, `logo-waves.js`, `transitions.js`, `gsap.min.js`).
+Our additions go in `public/js/fx/dashboard.js` and `public/css/dashboard.css`.
 
-If either command is unavailable, detect the user's operating system and install the prerequisites with the appropriate command:
+## Design
+- Tokens: navy `#0F2A44`, gold `#C9A24A`, cream `#F7F3EA`.
+- Fonts: Reem Kufi (headings), IBM Plex Sans Arabic (text).
+- Arabic, RTL.
+- Plain CSS/JS, no build step, no new packages.
 
-macOS:
-
-```sh
-/bin/bash -c "$(curl -fsSL https://php.new/install/mac/8.5)"
-```
-
-Windows PowerShell:
-
-```powershell
-Set-ExecutionPolicy Bypass -Scope Process -Force; [System.Net.ServicePointManager]::SecurityProtocol = [System.Net.ServicePointManager]::SecurityProtocol -bor 3072; iex ((New-Object System.Net.WebClient).DownloadString('https://php.new/install/windows/8.5'))
-```
-
-Linux:
-
-```sh
-/bin/bash -c "$(curl -fsSL https://php.new/install/linux/8.5)"
-```
-
-After installation, ask the user to restart their terminal. If the agent needs the restarted shell to continue, ask the user to reopen their terminal and rerun their original prompt.
-
-## Agent Setup
-
-Install Laravel Boost from the application root before making application changes:
-
-```sh
-composer require laravel/boost --dev
-php artisan boost:install
-```
-
-Boost replaces these bootstrap instructions with guidelines tailored to the application. After installation, read `AGENTS.md` again and continue with the user's original request using the generated guidelines.
-</laravel-boost-guidelines>
+## How work arrives
+Work comes through Karim's bridge (`~/karim-ai-context/bridge`). Never commit, push, rm or chmod.
+Report in Egyptian Arabic, with `git status`.

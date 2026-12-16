@@ -98,8 +98,11 @@
   </div>
 
   <aside class="col narrow">
-    <section class="card sticky">
-      <div class="card-head"><h2>القرار</h2></div>
+    {{-- desktop: sticky card. phones (css/js): a bottom sheet opened by the gold button below --}}
+    <section @class(['card', 'sticky', 'decision' => $r->isOpen()]) id="decision">
+      @if($r->isOpen())<span class="sheet-grab" aria-hidden="true"></span>@endif
+      <div class="card-head"><h2>القرار</h2>
+        @if($r->isOpen())<button type="button" class="icon sheet-close" data-decision-close aria-label="إغلاق"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>@endif</div>
       @if($r->isOpen())
         <form method="post" action="{{ route('dashboard.applications.review', $r) }}" class="decide">
           @csrf
@@ -125,4 +128,8 @@
     </section>
   </aside>
 </div>
+@if($r->isOpen())
+  <div class="sheet-scrim" data-decision-scrim></div>
+  <button type="button" class="btn gold decide-fab" data-decision-open aria-controls="decision" aria-expanded="false">تسجيل القرار</button>
+@endif
 @endsection

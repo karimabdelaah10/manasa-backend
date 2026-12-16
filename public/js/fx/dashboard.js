@@ -9,6 +9,9 @@
   'use strict';
 
   var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var phone = window.matchMedia('(max-width: 1080px)');          /* the same breakpoint as manasa-frontend's app shell */
+  var root = document.documentElement;
+  function haptic(ms) { if (navigator.vibrate) { try { navigator.vibrate(ms || 8); } catch (e) {} } }
 
   function counters() {
     document.querySelectorAll('[data-count]').forEach(function (el) {
@@ -28,7 +31,8 @@
     ];
     var tl = gsap.timeline({ delay: .15, defaults: { ease: 'power3.out' } });
     groups.forEach(function (sel, i) {
-      var els = document.querySelectorAll(sel);
+      /* on phones the decision card is a bottom sheet: its own transform must not be touched */
+      var els = Array.prototype.filter.call(document.querySelectorAll(sel), function (el) { return !(phone.matches && el.classList.contains('decision')); });
       if (!els.length) return;
       tl.from(els, { y: 16, autoAlpha: 0, duration: .55, stagger: Math.min(.06, .5 / els.length), clearProps: 'transform,opacity,visibility' }, i ? '<0.08' : 0);
     });
@@ -87,7 +91,75 @@
     });
   }
 
+  /* ---------- phones: the "المزيد" tab opens the full menu with a circle reveal from the tab (as manasa-frontend/js/header.js) ---------- */
+  function moreMenu() {
+    var toggle = document.querySelector('[data-menu-toggle]'), menu = document.querySelector('[data-mobile-menu]');
+    if (!toggle || !menu) return;
+    var items = menu.querySelectorAll('li, .menu-actions');
+    function open() {
+      var r = toggle.getBoundingClientRect();
+      menu.style.setProperty('--origin-x', (r.left + r.width / 2) + 'px');
+      menu.style.setProperty('--origin-y', (r.top + r.height / 2) + 'px');
+      menu.classList.add('is-open');
+      toggle.setAttribute('aria-expanded', 'true');
+      root.style.overflow = 'hidden';
+      if (!reduce && window.gsap) gsap.fromTo(items, { y: 24, opacity: 0 }, { y: 0, opacity: 1, duration: .6, stagger: .05, delay: .2, ease: 'power3.out', overwrite: true, clearProps: 'transform,opacity' });
+    }
+    function close() {
+      menu.classList.remove('is-open');
+      toggle.setAttribute('aria-expanded', 'false');
+      root.style.overflow = '';
+    }
+    toggle.addEventListener('click', function () { haptic(); menu.classList.contains('is-open') ? close() : open(); });
+    menu.addEventListener('click', function (e) { if (e.target.closest('a')) close(); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
+    phone.addEventListener('change', function () { if (!phone.matches) close(); });
+    document.querySelectorAll('.tabbar a.tab').forEach(function (t) { t.addEventListener('click', function () { haptic(); }); });
+  }
+
+  /* ---------- phones: the decision card is a bottom sheet (grab handle, drag down to close, as manasa-frontend's .sheet) ---------- */
+  function decisionSheet() {
+    var card = document.getElementById('decision'), fab = document.querySelector('[data-decision-open]'), scrim = document.querySelector('[data-decision-scrim]');
+    if (!card || !fab || !scrim || !card.classList.contains('decision')) return;
+    function open() {
+      if (!phone.matches) return;
+      card.classList.add('is-open'); scrim.classList.add('is-on'); document.body.classList.add('decision-open');
+      card.setAttribute('role', 'dialog'); card.setAttribute('aria-modal', 'true'); card.setAttribute('aria-label', 'تسجيل القرار');
+      fab.setAttribute('aria-expanded', 'true'); root.style.overflow = 'hidden'; haptic(10);
+    }
+    function close() {
+      card.classList.remove('is-open', 'is-dragging'); card.style.removeProperty('--drag'); scrim.classList.remove('is-on'); document.body.classList.remove('decision-open');
+      card.removeAttribute('role'); card.removeAttribute('aria-modal'); card.removeAttribute('aria-label');
+      fab.setAttribute('aria-expanded', 'false'); root.style.overflow = '';
+    }
+    fab.addEventListener('click', open);
+    scrim.addEventListener('click', close);
+    card.querySelector('[data-decision-close]').addEventListener('click', close);
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
+    phone.addEventListener('change', function () { if (!phone.matches) close(); });
+    /* drag the sheet down to close it */
+    var y0 = null, dy = 0;
+    [card.querySelector('.sheet-grab'), card.querySelector('.card-head')].forEach(function (h) {
+      h.addEventListener('pointerdown', function (e) {
+        if (!phone.matches || e.target.closest('button')) return;
+        y0 = e.clientY; dy = 0; card.classList.add('is-dragging'); h.setPointerCapture(e.pointerId);
+      });
+      h.addEventListener('pointermove', function (e) {
+        if (y0 === null) return;
+        dy = Math.max(0, e.clientY - y0); card.style.setProperty('--drag', dy + 'px');
+      });
+      var end = function () {
+        if (y0 === null) return;
+        y0 = null; card.classList.remove('is-dragging');
+        if (dy > 90) close(); else card.style.removeProperty('--drag');
+      };
+      h.addEventListener('pointerup', end); h.addEventListener('pointercancel', end);
+    });
+  }
+
   document.addEventListener('DOMContentLoaded', function () {
+    moreMenu();
+    decisionSheet();
     cardLayers();
     M.Waves && M.Waves.init();
     M.Symbols && M.Symbols.init();

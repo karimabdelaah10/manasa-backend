@@ -28,6 +28,7 @@
   <p class="loader-count"><b data-loader-num>٠</b>٪</p>
 </div>
 @auth
+  @php $openCount = \App\Models\RegistrationRequest::whereIn('status', ['pending', 'needs_info'])->count(); @endphp
   <div class="shell">
     <aside class="side" id="side">
       <div class="symbols-layer side-symbols" data-symbols="side" data-density=".45"></div>
@@ -40,7 +41,7 @@
           <svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1z"/></svg>الرئيسية</a>
         <a href="{{ route('dashboard.applications.index') }}" @class(['on' => request()->routeIs('dashboard.applications.*')])>
           <svg viewBox="0 0 24 24"><path d="M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h4"/></svg>طلبات الالتحاق
-          @if(($openCount = \App\Models\RegistrationRequest::whereIn('status', ['pending', 'needs_info'])->count()) > 0)
+          @if($openCount > 0)
             <em class="badge">{{ $openCount }}</em>
           @endif
         </a>
@@ -56,10 +57,16 @@
         </form>
       </div>
     </aside>
+    {{-- phones: sticky deep top bar (the side panel is hidden there) --}}
+    <header class="app-top" data-app-top>
+      <div class="symbols-layer top-symbols" data-symbols="top" data-density=".5" aria-hidden="true"></div>
+      <a class="top-brand" href="{{ route('dashboard.home') }}" aria-label="الرئيسية">@include('dashboard.partials.logo', ['class' => 'logo-sm'])</a>
+      <span class="top-title">@yield('heading')</span>
+      <span class="av" aria-hidden="true">{{ mb_substr(auth()->user()->name, 0, 1) }}</span>
+    </header>
     <div class="main">
       <div class="symbols-layer page-symbols" data-symbols="page" data-density=".5" aria-hidden="true"></div>
-      <header class="top">
-        <button class="icon menu" type="button" aria-label="القائمة" onclick="document.body.classList.toggle('nav-open')"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+      <header @class(['top', 'top--bare' => ! ($__env->hasSection('crumb') || $__env->hasSection('actions'))])>
         <div>
           @hasSection('crumb')<div class="crumb">@yield('crumb')</div>@endif
           <h1>@yield('heading')</h1>
@@ -71,7 +78,34 @@
       <main>@yield('content')</main>
     </div>
   </div>
-  <div class="scrim" onclick="document.body.classList.remove('nav-open')"></div>
+  {{-- phones: floating tab bar + the full "المزيد" menu (same pattern as manasa-frontend) --}}
+  <nav class="tabbar" aria-label="التنقل" data-tabbar>
+    <a class="tab" href="{{ route('dashboard.home') }}" @if(request()->routeIs('dashboard.home')) aria-current="page" @endif>
+      <svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1z"/></svg>الرئيسية</a>
+    <a class="tab" href="{{ route('dashboard.applications.index') }}" @if(request()->routeIs('dashboard.applications.*')) aria-current="page" @endif>
+      <span class="tab-ic"><svg viewBox="0 0 24 24"><path d="M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h4"/></svg>@if($openCount > 0)<em class="tab-badge">{{ $openCount }}</em>@endif</span>طلبات الالتحاق</a>
+    <span class="tab is-soon" aria-disabled="true"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>المجالس<i>قريبًا</i></span>
+    <button class="tab" type="button" aria-expanded="false" aria-controls="mobile-menu" data-menu-toggle>
+      <svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/></svg>المزيد</button>
+  </nav>
+  <div class="mobile-menu" id="mobile-menu" data-mobile-menu>
+    <ul>
+      <li><a href="{{ route('dashboard.home') }}">الرئيسية<svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></a></li>
+      <li><a href="{{ route('dashboard.applications.index') }}"><span>طلبات الالتحاق@if($openCount > 0) <em class="badge">{{ $openCount }}</em>@endif</span><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></a></li>
+      <li><span class="mm-soon">المجالس <i>قريبًا</i></span></li>
+      <li><span class="mm-soon">المعلمون <i>قريبًا</i></span></li>
+      <li><span class="mm-soon">الحسابات <i>قريبًا</i></span></li>
+    </ul>
+    <div class="menu-actions">
+      <div class="mm-user">
+        <span class="av">{{ mb_substr(auth()->user()->name, 0, 1) }}</span>
+        <span><b>{{ auth()->user()->name }}</b><small>{{ auth()->user()->isSuperAdmin() ? 'سوبر أدمن' : 'أدمن' }}</small></span>
+      </div>
+      <form method="post" action="{{ route('dashboard.logout') }}">@csrf
+        <button class="btn ghost-deep wide">تسجيل الخروج</button>
+      </form>
+    </div>
+  </div>
 @else
   @yield('content')
 @endauth

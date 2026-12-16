@@ -59,8 +59,8 @@ h1, h2 { font-family: var(--f-display); font-weight: 600; margin: 0; }
 .crumb { font-size: 13px; color: var(--muted); }
 .crumb a { color: var(--deep-2); }
 .crumb a:hover { text-decoration: underline; }
-.menu { display: none; }
-.scrim { display: none; }
+/* phone-only parts of the shell: hidden on desktop (shown in the app-shell block at the end) */
+.app-top, .tabbar, .mobile-menu, .decide-fab, .sheet-grab, .sheet-close { display: none; }
 
 /* ---------- pieces ---------- */
 .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); box-shadow: var(--shadow); padding: 20px; margin-bottom: 18px; }
@@ -174,18 +174,6 @@ h1, h2 { font-family: var(--f-display); font-weight: 600; margin: 0; }
 /* ---------- phone ---------- */
 @media (max-width: 1100px) { .stats { grid-template-columns: repeat(2, 1fr); } .detail { grid-template-columns: 1fr; } .sticky { position: static; } }
 @media (max-width: 860px) {
-  .shell { grid-template-columns: 1fr; }
-  .side { position: fixed; inset: 0 0 0 auto; width: 270px; z-index: 30; transform: translateX(100%); transition: transform .3s ease; }
-  .nav-open .side { transform: none; }
-  .nav-open .scrim { display: block; position: fixed; inset: 0; background: rgba(10, 25, 40, .45); z-index: 20; }
-  .menu { display: grid; }
-  .top h1 { font-size: 22px; }
-  .search { min-width: 0; width: 100%; }
-  .table thead { display: none; }
-  .table tr { display: grid; grid-template-columns: 1fr auto; padding: 10px 14px; border-bottom: 1px solid var(--line); }
-  .table td { border: 0; padding: 2px 0; }
-  .table td:nth-child(3), .table td:nth-child(4) { display: none; }
-  .table td:nth-child(6) { grid-row: 1; grid-column: 2; }
   .week { grid-template-columns: repeat(4, 1fr); }
   .kv { grid-template-columns: 110px 1fr; }
   .login { grid-template-columns: 1fr; }
@@ -275,3 +263,141 @@ html.is-entering .loader { transition: none; }
 .sparkle--alt svg { fill: #E3C77E; }
 
 @media (max-width: 1100px) { .card.sticky.has-symbols { position: relative; } }
+
+/* =========================================================
+   Calmer symbols behind text only (brief 091)
+   A soft halo of the surface colour around the letters, so the
+   lines fade out just around the text. Symbols keep the opacity
+   and size they had in 090.
+   ========================================================= */
+:root {
+  --halo-card: 0 0 6px #fff, 0 0 12px #fff, 0 0 18px #fff;          /* text on white cards */
+  --halo-page: 0 0 6px #F7F3EA, 0 0 12px #F7F3EA, 0 0 18px #F7F3EA; /* text on the beige page */
+}
+/* text-shadow is inherited, so the container carries it ... */
+.card { text-shadow: var(--halo-card); }
+.top, .crumb, .login-card, .pager em { text-shadow: var(--halo-page); }
+/* ... and anything with its own opaque or coloured surface drops it (no symbol shows behind it) */
+.pill, .tag, .bio, .slot, .btn, .badge, .av, .choice, .flash, .table th, .seg, .search, .pager a, .pager span,
+.row-link:hover, .table tbody tr:hover, input, textarea, .decide-fab, .tab-badge { text-shadow: none; }
+
+/* =========================================================
+   App shell on phones (brief 091): same pattern as manasa-frontend
+   (css/app.css "Phones", css/header.css .tabbar / .mobile-menu).
+   Above 1080px nothing here applies: the desktop keeps its sidebar.
+   ========================================================= */
+.sheet-scrim { position: fixed; inset: 0; z-index: 80; background: rgba(8, 18, 30, .5); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px);
+  opacity: 0; visibility: hidden; transition: opacity .3s ease, visibility 0s .3s; }
+.sheet-scrim.is-on { opacity: 1; visibility: visible; transition: opacity .3s ease, visibility 0s; }
+
+@media (max-width: 1080px) {
+  :root { --tabbar-h: 68px; }
+  .shell { grid-template-columns: 1fr; }
+  .side { display: none; }
+
+  /* sticky deep top bar: logo, page title, avatar */
+  .app-top { position: sticky; top: 0; z-index: 40; display: flex; align-items: center; gap: 12px; isolation: isolate; overflow: hidden;
+    padding: calc(8px + env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) 8px max(16px, env(safe-area-inset-left, 0px));
+    background: var(--deep); color: #DCE4EC; box-shadow: 0 10px 30px -18px rgba(0, 0, 0, .55); }
+  .app-top > :not(.symbols-layer) { position: relative; z-index: 1; }
+  .top-symbols { opacity: .16; }
+  .top-brand { display: block; flex: none; }
+  .app-top .logo-box { width: 42px; height: 42px; border-radius: 12px; padding: 3px; }
+  .top-title { flex: 1; min-width: 0; font-family: var(--f-display); font-weight: 600; font-size: 20px; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .app-top .av { width: 40px; height: 40px; }
+
+  /* content clears the tab bar (and the gold decision button when there is one) */
+  .main { padding: 18px max(16px, env(safe-area-inset-right, 0px)) calc(var(--tabbar-h) + 40px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); }
+  body:has(.decide-fab) .main { padding-bottom: calc(var(--tabbar-h) + 100px + env(safe-area-inset-bottom, 0px)); }
+  .top { margin-bottom: 14px; }
+  .top h1 { display: none; }            /* the title lives in the top bar */
+  .top--bare { display: none; }
+
+  /* floating bottom tab bar */
+  .tabbar { position: fixed; z-index: 55; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); align-items: center;
+    left: max(10px, env(safe-area-inset-left, 0px)); right: max(10px, env(safe-area-inset-right, 0px)); bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+    height: var(--tabbar-h); padding: 0 6px; border-radius: 24px;
+    background: rgba(255, 255, 255, .92); backdrop-filter: blur(16px) saturate(150%); -webkit-backdrop-filter: blur(16px) saturate(150%);
+    box-shadow: 0 16px 34px -14px rgba(0, 0, 0, .45), inset 0 0 0 1px var(--line); }
+  .tab { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 52px; border: 0; background: none;
+    color: var(--muted); font: inherit; font-size: 11px; font-weight: 500; line-height: 1.3; text-align: center; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: color .2s ease; }
+  .tab svg { width: 23px; height: 23px; transition: transform .35s cubic-bezier(.3, 1.6, .5, 1); }
+  .tab[aria-current="page"], .tab[aria-expanded="true"] { color: var(--deep); }
+  .tab[aria-current="page"] svg { transform: translateY(-2px) scale(1.12); }
+  .tab:active svg { transform: scale(.85); }
+  .tab-ic { position: relative; display: inline-grid; }
+  .tab-badge { position: absolute; top: -5px; inset-inline-end: -9px; min-width: 17px; height: 17px; padding: 0 4px; display: grid; place-items: center; font-style: normal;
+    font-size: 10px; font-weight: 700; border-radius: 99px; background: var(--gold); color: var(--deep); box-shadow: 0 0 0 2px #fff; }
+  .tab.is-soon { opacity: .5; cursor: default; }
+  .tab.is-soon:active svg { transform: none; }
+  .tab.is-soon i { position: absolute; top: 3px; left: 50%; translate: -50% 0; font-style: normal; font-size: 9px; line-height: 13px; padding: 0 6px; border-radius: 99px; background: var(--gold-soft); color: var(--warn); white-space: nowrap; }
+
+  /* full menu opened by "المزيد": circle reveal from the tapped tab */
+  .mobile-menu { position: fixed; inset: 0; z-index: 54; display: flex; flex-direction: column; gap: 20px; overflow-y: auto; overscroll-behavior: contain;
+    padding: calc(64px + env(safe-area-inset-top, 0px) + 8px) max(24px, env(safe-area-inset-right, 0px)) calc(var(--tabbar-h) + 40px + env(safe-area-inset-bottom, 0px)) max(24px, env(safe-area-inset-left, 0px));
+    background: var(--deep); color: #EDE8DA;
+    clip-path: circle(0% at var(--origin-x, 10%) var(--origin-y, 95%)); visibility: hidden; transition: clip-path .7s cubic-bezier(.65, .05, .35, 1), visibility 0s linear .7s; }
+  .mobile-menu.is-open { clip-path: circle(150% at var(--origin-x, 10%) var(--origin-y, 95%)); visibility: visible; transition: clip-path .7s cubic-bezier(.65, .05, .35, 1), visibility 0s; }
+  .mobile-menu ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+  .mobile-menu li a, .mm-soon { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 60px; font-family: var(--f-display); font-size: 1.45rem; font-weight: 600; border-bottom: 1px solid rgba(237, 232, 218, .16); }
+  .mobile-menu li a:active { color: var(--gold); }
+  .mobile-menu li a svg { width: 22px; height: 22px; opacity: .6; }
+  .mobile-menu li a span { display: inline-flex; align-items: center; gap: 10px; }
+  .mm-soon { justify-content: flex-start; color: #7E91A6; cursor: default; }
+  .mm-soon i { font-family: 'IBM Plex Sans Arabic', sans-serif; font-style: normal; font-size: 11px; font-weight: 500; border: 1px solid #3B5674; border-radius: 99px; padding: 0 8px; }
+  .menu-actions { display: flex; flex-direction: column; gap: 14px; margin-top: auto; }
+  .menu-actions form { margin: 0; }
+  .mm-user { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 18px; background: rgba(237, 232, 218, .07); }
+  .mm-user > span:last-child { min-width: 0; display: flex; flex-direction: column; line-height: 1.4; }
+  .mm-user b { color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mm-user small { color: #A9B7C5; font-size: 12.5px; }
+  .btn.ghost-deep { min-height: 52px; border-radius: 16px; background: none; color: #EDE8DA; box-shadow: inset 0 0 0 1.5px rgba(237, 232, 218, .4); }
+
+  /* taps feel like an app */
+  .btn { min-height: 48px; }
+  .btn:active { transform: scale(.97); }
+  .seg a:active, .stat:active, .row-link:active { transform: scale(.98); }
+  .row-link { min-height: 56px; padding-block: 8px; transition: transform .15s ease, background .15s; }
+  .row-link:active { background: var(--cream); }
+  .field input, .field textarea { font-size: 16px; }
+
+  /* filters and tabs: one scrollable pill row, never wrapped */
+  .filters { flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 8px; }
+  .seg { display: flex; flex-wrap: nowrap; gap: 8px; max-width: 100%; padding: 2px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; background: none; border: 0; border-radius: 0; -webkit-overflow-scrolling: touch; }
+  .seg::-webkit-scrollbar { display: none; }
+  .seg a { flex: none; display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 99px; white-space: nowrap; background: var(--surface); border: 1px solid var(--line); transition: transform .15s ease, background .2s, color .2s; }
+  .seg a.on { background: var(--deep); border-color: var(--deep); }
+  .search { min-width: 0; width: 100%; min-height: 48px; margin-inline-start: 0; }
+  .search input { font-size: 16px; }
+
+  /* applications table becomes app list rows: the whole row is the tap target */
+  .table, .table tbody { display: block; }
+  .table thead { display: none; }
+  .table tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; align-items: center; min-height: 64px; padding: 12px 16px; border-bottom: 1px solid var(--line); transition: background .15s, transform .15s; }
+  .table tbody tr:last-child { border-bottom: 0; }
+  .table tbody tr:active { background: var(--cream); transform: scale(.99); }
+  .table td { border: 0; padding: 0; }
+  .table td:nth-child(3), .table td:nth-child(4) { display: none; }
+  .table td:nth-child(2) { grid-column: 1; grid-row: 1; font-size: 16px; }
+  .table td:nth-child(6) { grid-column: 2; grid-row: 1; justify-self: end; }
+  .table td:nth-child(1) { grid-column: 1; grid-row: 2; font-size: 13px; }
+  .table td:nth-child(5) { grid-column: 2; grid-row: 2; justify-self: end; font-size: 12.5px; }
+  .table td.empty { grid-column: 1 / -1; grid-row: auto; justify-self: stretch; font-size: 15px; }
+  .pager a, .pager span { min-height: 48px; display: inline-flex; align-items: center; }
+
+  /* the decision card turns into a bottom sheet (only while the application is open) */
+  .decide-fab { position: fixed; z-index: 50; display: inline-flex; left: 50%; translate: -50% 0; width: min(520px, calc(100% - 32px)); min-height: 54px; border-radius: 16px;
+    bottom: calc(var(--tabbar-h) + 22px + env(safe-area-inset-bottom, 0px)); box-shadow: 0 14px 26px -8px rgba(201, 162, 74, .8); transition: opacity .25s, visibility 0s, scale .15s; }
+  .decide-fab:active { transform: none; scale: .97; }
+  .decision-open .decide-fab { opacity: 0; visibility: hidden; transition: opacity .25s, visibility 0s .25s; }
+  .card.sticky.decision, .card.sticky.decision.has-symbols { position: fixed; z-index: 81; left: 0; right: 0; bottom: 0; top: auto; margin: 0; width: 100%; max-height: 92svh;
+    overflow-y: auto; overscroll-behavior: contain; border: 0; border-radius: 28px 28px 0 0; padding: 0 20px calc(20px + env(safe-area-inset-bottom, 0px));
+    box-shadow: 0 -20px 60px -20px rgba(0, 0, 0, .4); transform: translateY(105%); visibility: hidden;
+    transition: transform .45s cubic-bezier(.2, .8, .2, 1), visibility 0s .45s; }
+  .card.sticky.decision.is-open { transform: translateY(var(--drag, 0px)); visibility: visible; transition: transform .45s cubic-bezier(.2, .8, .2, 1), visibility 0s; }
+  .card.sticky.decision.is-dragging { transition: none; }
+  .decision .sheet-grab { display: block; width: 44px; height: 5px; margin: 10px auto 6px; border-radius: 99px; background: rgba(24, 40, 58, .22); touch-action: none; }
+  .decision .card-head { touch-action: none; }
+  .decision .sheet-close { display: grid; width: 40px; height: 40px; border-radius: 50%; background: var(--cream); color: var(--deep); }
+  .decision .choice { min-height: 52px; }
+}
