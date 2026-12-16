@@ -2,12 +2,12 @@
 @section('heading', 'أهلاً، '.explode(' ', auth()->user()->name)[0])
 @section('content')
 <section class="stats">
-  <a class="stat accent" href="{{ route('dashboard.applications.index', ['type' => 'student']) }}">
-    <small>طلبات طلاب مستنية</small><b>{{ $stats['pending_students'] }}</b></a>
-  <a class="stat accent" href="{{ route('dashboard.applications.index', ['type' => 'teacher']) }}">
-    <small>طلبات معلمين مستنية</small><b>{{ $stats['pending_teachers'] }}</b></a>
-  <div class="stat"><small>طلاب مفعّلين</small><b>{{ $stats['students'] }}</b></div>
-  <div class="stat"><small>معلمين مفعّلين</small><b>{{ $stats['teachers'] }}</b></div>
+  <a class="stat accent has-symbols" href="{{ route('dashboard.applications.index', ['type' => 'student']) }}">
+    <span class="symbols-layer" data-symbols="stat" data-density=".35"></span><small>طلبات طلاب مستنية</small><b data-count="{{ $stats['pending_students'] }}">{{ $stats['pending_students'] }}</b></a>
+  <a class="stat accent has-symbols" href="{{ route('dashboard.applications.index', ['type' => 'teacher']) }}">
+    <span class="symbols-layer" data-symbols="stat" data-density=".35"></span><small>طلبات معلمين مستنية</small><b data-count="{{ $stats['pending_teachers'] }}">{{ $stats['pending_teachers'] }}</b></a>
+  <div class="stat"><small>طلاب مفعّلين</small><b data-count="{{ $stats['students'] }}">{{ $stats['students'] }}</b></div>
+  <div class="stat"><small>معلمين مفعّلين</small><b data-count="{{ $stats['teachers'] }}">{{ $stats['teachers'] }}</b></div>
 </section>
 
 <section class="card">

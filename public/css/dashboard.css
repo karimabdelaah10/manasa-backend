@@ -32,7 +32,7 @@ h1, h2 { font-family: var(--f-display); font-weight: 600; margin: 0; }
 .side { background: var(--deep); color: #DCE4EC; display: flex; flex-direction: column; padding: 22px 16px; position: sticky; top: 0; height: 100vh;
   background-image: radial-gradient(circle at 100% 0, rgba(201, 162, 74, .16), transparent 45%); }
 .brand { display: flex; align-items: center; gap: 12px; padding: 4px 8px 22px; border-bottom: 1px solid rgba(255, 255, 255, .08); }
-.brand img { width: 44px; height: 44px; border-radius: 12px; background: var(--cream); padding: 3px; }
+.brand .logo-box { width: 46px; height: 46px; border-radius: 13px; padding: 3px; }
 .brand b { display: block; font-family: var(--f-display); font-size: 22px; color: var(--gold); line-height: 1.1; }
 .brand small { color: #A9B7C5; font-size: 12.5px; }
 .nav { display: flex; flex-direction: column; gap: 4px; margin-top: 18px; flex: 1; }
@@ -158,7 +158,7 @@ h1, h2 { font-family: var(--f-display); font-weight: 600; margin: 0; }
 .login { min-height: 100vh; display: grid; grid-template-columns: 1.1fr 1fr; }
 .login-art { background: var(--deep); position: relative; overflow: hidden; display: grid; place-items: center; align-content: center; gap: 18px; color: var(--gold-soft);
   background-image: radial-gradient(circle at 30% 20%, rgba(201, 162, 74, .22), transparent 50%), radial-gradient(circle at 80% 90%, rgba(255, 255, 255, .06), transparent 45%); }
-.login-art img { width: 170px; height: 170px; border-radius: 34px; background: var(--cream); padding: 10px; position: relative; box-shadow: 0 20px 60px rgba(0, 0, 0, .3); }
+.login-art .logo-box { width: 170px; height: 170px; border-radius: 34px; padding: 10px; position: relative; z-index: 1; box-shadow: 0 20px 60px rgba(0, 0, 0, .3); }
 .login-art .star { position: absolute; width: 420px; height: 420px; border: 1.5px solid rgba(201, 162, 74, .35); animation: spin 60s linear infinite; }
 .login-art .star::after { content: ''; position: absolute; inset: 0; border: inherit; transform: rotate(45deg); }
 .slogan { font-family: var(--f-display); font-size: 24px; margin: 0; position: relative; }
@@ -186,7 +186,67 @@ h1, h2 { font-family: var(--f-display); font-weight: 600; margin: 0; }
   .kv { grid-template-columns: 110px 1fr; }
   .login { grid-template-columns: 1fr; }
   .login-art { min-height: 260px; }
-  .login-art img { width: 110px; height: 110px; border-radius: 24px; }
+  .login-art .logo-box { width: 110px; height: 110px; border-radius: 24px; padding: 7px; }
   .login-art .star { width: 260px; height: 260px; }
 }
 @media (prefers-reduced-motion: reduce) { .login-art .star { animation: none; } }
+
+/* =========================================================
+   Motion from the platform (public/js/fx, copied from manasa-frontend)
+   ========================================================= */
+:root { --c-deep: var(--deep); --c-deep-2: var(--deep-2); --c-accent: var(--gold); --c-accent-text: #8A6A22; --c-accent-on-deep: #E3C77E;
+  --c-wave: #D7AA49; --c-symbol: #C9A24A; --symbol-opacity: .26; --t-theme: .6s; --pt-frame: #B8893A; --pt-edge: #A87B2E; }
+
+/* the logo: the picture without its bars, the bars redrawn on top and kept moving */
+.logo-box { display: inline-block; flex: none; background: var(--cream); }
+.logo-in { position: relative; display: block; width: 100%; height: 100%; }
+.logo-in img { display: block; width: 100%; height: 100%; }
+.logo-waves { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+
+/* قلبة الصفحة over the open mushaf */
+.pt-layer { position: absolute; z-index: 1; pointer-events: none; overflow: visible; }
+.loader-logo .pt-layer { inset: 0; width: 100%; height: 100%; }
+.pt-page { fill: #F4EAD3; stroke: var(--pt-edge); stroke-width: 2.5; stroke-linejoin: round; }
+.pt-page.is-back { fill: #EADBB9; }
+.pt-frame { fill: none; stroke: var(--pt-frame); stroke-width: 3; }
+.pt-lines { fill: none; stroke: #3B2F22; stroke-width: 2; stroke-linecap: round; }
+.pt-shadow { fill: #000; fill-opacity: 0; }
+
+/* the line symbols that draw themselves */
+.symbols-layer { position: absolute; inset: 0; z-index: 0; overflow: clip; pointer-events: none; color: var(--c-symbol); opacity: var(--symbol-opacity); contain: layout style paint; }
+.symbols-layer.is-off > * { display: none; }
+.symbol { position: absolute; }
+.symbol svg { fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.symbol path { stroke-dasharray: 1 1; stroke-dashoffset: 1; opacity: 0; }
+.side { overflow: hidden; }
+.side > :not(.symbols-layer) { position: relative; z-index: 1; }
+.side-symbols { opacity: .16; }
+.login-art > .symbols-layer { opacity: .22; }
+.has-symbols { position: relative; overflow: hidden; isolation: isolate; }
+.has-symbols > .symbols-layer { z-index: -1; opacity: .3; }
+
+/* loader + page transition */
+.loader { position: fixed; inset: 0; z-index: 300; display: grid; place-content: center; justify-items: center; gap: clamp(14px, 3vh, 22px);
+  background: var(--c-deep); clip-path: inset(100% 0 0 0); pointer-events: none; transition: clip-path .5s cubic-bezier(.7, 0, .25, 1);
+  --ld-frame: url(../images/loader/academy-navy-frame.webp); --ld-art: url(../images/loader/academy-navy-art.webp); }
+.loader::before { content: ""; position: absolute; inset: 0; z-index: -1; background: radial-gradient(50% 45% at 50% 45%, color-mix(in srgb, var(--c-deep-2) 85%, transparent), transparent 75%); }
+html.is-entering .loader, .loader.is-in { clip-path: inset(0 0 0 0); pointer-events: auto; }
+html.is-entering .loader { transition: none; }
+.loader.is-out { clip-path: inset(0 0 100% 0); transition: clip-path .6s cubic-bezier(.7, 0, .25, 1); }
+.loader > .symbols-layer { z-index: 0; }
+.loader-logo { position: relative; z-index: 1; width: clamp(170px, 46vw, 230px); aspect-ratio: 1; filter: drop-shadow(0 22px 34px rgba(0, 0, 0, .45)); }
+.loader-logo i { position: absolute; inset: 0; background: center / contain no-repeat; }
+.loader-logo .loader-frame { background-image: var(--ld-frame); animation: ld-turn 1.6s cubic-bezier(.65, 0, .35, 1) infinite; }
+.loader-logo .loader-art { background-image: var(--ld-art); }
+@keyframes ld-turn { 0% { transform: rotate(0deg); } 62%, 100% { transform: rotate(45deg); } }
+.loader-count { position: relative; z-index: 1; display: flex; align-items: baseline; gap: 2px; margin: 0; font-family: var(--f-display); font-weight: 700;
+  font-size: clamp(1.5rem, 5vw, 1.9rem); line-height: 1; color: var(--c-accent-on-deep); }
+.loader-count b { min-width: 2.2ch; text-align: center; font-weight: inherit; font-variant-numeric: tabular-nums; }
+
+/* flying stars */
+.sparkle-layer { position: fixed; inset: 0; z-index: 250; pointer-events: none; overflow: hidden; }
+.sparkle { position: absolute; left: 0; top: 0; will-change: transform, opacity; }
+.sparkle svg { display: block; width: 100%; height: 100%; fill: var(--c-accent); }
+.sparkle--alt svg { fill: var(--c-accent-text); }
+
+@media (prefers-reduced-motion: reduce) { .loader-logo .loader-frame { animation: none; } .symbols-layer { display: none; } }

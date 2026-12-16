@@ -9,13 +9,30 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Reem+Kufi:wght@500;600;700&display=swap">
   <link rel="stylesheet" href="{{ asset('css/dashboard.css') }}?v={{ filemtime(public_path('css/dashboard.css')) }}">
+  <script>
+    /* the loader is up before the first paint when arriving from another dashboard page, or on the first open */
+    (function () {
+      try {
+        var r = document.documentElement, nv = sessionStorage.getItem('manasa:nav');
+        if (nv) { r.classList.add('is-entering'); r.dataset.navFrom = nv; sessionStorage.removeItem('manasa:nav'); }
+        else if (!sessionStorage.getItem('manasa:dash-seen')) r.classList.add('is-entering');
+        sessionStorage.setItem('manasa:dash-seen', '1');
+      } catch (e) {}
+    })();
+  </script>
 </head>
 <body>
+<div class="loader" aria-hidden="true">
+  <div class="symbols-layer" data-symbols="loader" data-density=".7"></div>
+  <div class="loader-logo"><i class="loader-frame"></i><i class="loader-art"></i></div>
+  <p class="loader-count"><b data-loader-num>٠</b>٪</p>
+</div>
 @auth
   <div class="shell">
     <aside class="side" id="side">
+      <div class="symbols-layer side-symbols" data-symbols="side" data-density=".45"></div>
       <a class="brand" href="{{ route('dashboard.home') }}">
-        <img src="{{ asset('images/logo.webp') }}" alt="" width="44" height="44">
+        @include('dashboard.partials.logo', ['class' => 'logo-sm'])
         <span><b>رتّل</b><small>لوحة التحكم</small></span>
       </a>
       <nav class="nav">
@@ -57,5 +74,13 @@
 @else
   @yield('content')
 @endauth
+@php $fx = fn ($f) => asset('js/fx/'.$f).'?v='.filemtime(public_path('js/fx/'.$f)); @endphp
+<script src="{{ $fx('gsap.min.js') }}"></script>
+<script src="{{ $fx('transitions.js') }}"></script>
+<script src="{{ $fx('logo-waves.js') }}"></script>
+<script src="{{ $fx('pageturn.js') }}"></script>
+<script src="{{ $fx('symbols.js') }}"></script>
+<script src="{{ $fx('sparkle.js') }}"></script>
+<script src="{{ $fx('dashboard.js') }}"></script>
 </body>
 </html>

@@ -3,8 +3,9 @@
 @section('content')
 <div class="login">
   <div class="login-art" aria-hidden="true">
+    <div class="symbols-layer" data-symbols="login" data-density=".8"></div>
     <div class="star"></div>
-    <img src="{{ asset('images/logo.webp') }}" alt="">
+    @include('dashboard.partials.logo', ['class' => 'logo-lg'])
     <p class="slogan">اقرأ، وارتقِ، ورتّل</p>
   </div>
   <form class="login-card" method="post" action="{{ route('dashboard.login') }}">
