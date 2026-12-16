@@ -28,6 +28,7 @@ Tests (SQLite in memory, no Docker needed): `php artisan test`
 |---|---|---|
 | POST | `/api/v1/applications/student` | student / guardian application (JSON) |
 | POST | `/api/v1/applications/teacher` | teacher application (multipart: `recitation`, `ijazah_file`) |
+| GET | `/api/v1/countries` | public; active countries: `id`, `name_ar`, `phone_code`, `currency_code` (fills the country dropdown) |
 | POST | `/api/v1/auth/login` | `role` (student/teacher), `phone`, `student_number?`, `password` |
 | GET | `/api/v1/auth/me` | bearer token |
 | POST | `/api/v1/auth/refresh` · `/api/v1/auth/logout` | bearer token |
@@ -43,13 +44,17 @@ application, and approving a family activates every child on it.
 {
   "for": "both",
   "owner": { "name": "…", "phone": "01234567890", "country_code": "+20", "whatsapp": null,
-             "country": "مصر", "email": null, "password": "…", "password_confirmation": "…" },
+             "country_id": 1, "email": null, "password": "…", "password_confirmation": "…" },
   "self": { "age_range": "30-50", "gender": "male", "memorized_juz": 3, "goals": ["حفظ جديد"],
             "preferences": { "type": "group", "teacher_gender": "any", "days": [6, 1], "times": ["evening"] } },
   "children": [ { "name": "يوسف", "age": 8, "gender": "male", "memorized_juz": 1, "preferences": { … } } ],
   "agree": true
 }
 ```
+
+`country_id` (optional) must be an active country from `GET /api/v1/countries`; when it is sent,
+`country_code` must equal that country's `phone_code`. The teacher application takes the same
+two fields at the top level (`country_id`, `country_code`).
 
 `days` are 0 = Sunday … 6 = Saturday. `type`: individual | group | any.
 `times`: morning | noon | afternoon | evening | night.

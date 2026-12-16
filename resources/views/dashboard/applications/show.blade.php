@@ -27,7 +27,8 @@
         <dt>الموبايل</dt><dd dir="ltr" class="num">{{ $u->country_code }} {{ $u->phone }}</dd>
         @if($u->whatsapp)<dt>واتساب</dt><dd dir="ltr" class="num">{{ $u->whatsapp }}</dd>@endif
         @if($u->email)<dt>الإيميل</dt><dd dir="ltr">{{ $u->email }}</dd>@endif
-        @if($u->country)<dt>البلد</dt><dd>{{ $u->country }}</dd>@endif
+        @if($u->country)<dt>البلد</dt><dd>{{ $u->country->name_ar }}</dd>@endif
+        @if($u->country && $u->hourly_rate !== null)<dt>سعر الساعة</dt><dd>{{ $u->formattedRate() }}</dd>@endif
         @if($u->gender)<dt>النوع</dt><dd>{{ L::GENDER[$u->gender] ?? $u->gender }}</dd>@endif
         @if($r->type->value === 'student')<dt>بيسجّل</dt><dd>{{ L::FOR[$p['for']] ?? '' }}</dd>@endif
       </dl>

@@ -32,7 +32,7 @@
     var tl = gsap.timeline({ delay: .15, defaults: { ease: 'power3.out' } });
     groups.forEach(function (sel, i) {
       /* on phones the decision card is a bottom sheet: its own transform must not be touched */
-      var els = Array.prototype.filter.call(document.querySelectorAll(sel), function (el) { return !(phone.matches && el.classList.contains('decision')); });
+      var els = Array.prototype.filter.call(document.querySelectorAll(sel), function (el) { return !(phone.matches && (el.classList.contains('decision') || el.classList.contains('cred-sheet'))); });
       if (!els.length) return;
       tl.from(els, { y: 16, autoAlpha: 0, duration: .55, stagger: Math.min(.06, .5 / els.length), clearProps: 'transform,opacity,visibility' }, i ? '<0.08' : 0);
     });
@@ -159,7 +159,94 @@
     });
   }
 
+  /* ---------- people pages (brief 094) ---------- */
+
+  /* copy button: [data-copy="#id"] copies that element's text */
+  function copyButtons() {
+    document.querySelectorAll('[data-copy]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var src = document.querySelector(btn.dataset.copy);
+        if (!src) return;
+        var text = src.textContent.trim(), label = btn.textContent;
+        function done() {
+          btn.textContent = btn.dataset.copied || 'تم';
+          haptic(10);
+          if (M.sparkle && !reduce) M.sparkle(btn, 6);
+          setTimeout(function () { btn.textContent = label; }, 1800);
+        }
+        function fallback() {
+          var range = document.createRange(), sel = window.getSelection();
+          range.selectNodeContents(src); sel.removeAllRanges(); sel.addRange(range);
+          try { if (document.execCommand('copy')) done(); } catch (e) {}
+        }
+        if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(done, fallback); else fallback();
+      });
+    });
+  }
+
+  /* a country select shows its phone code and currency symbol next to the fields that use them */
+  function countrySelects() {
+    document.querySelectorAll('[data-country-select]').forEach(function (sel) {
+      var form = sel.closest('form');
+      function sync() {
+        var o = sel.options[sel.selectedIndex];
+        form.querySelectorAll('[data-phone-code]').forEach(function (el) { el.textContent = (o && o.dataset.code) || '—'; });
+        form.querySelectorAll('[data-currency-symbol]').forEach(function (el) { el.textContent = (o && o.dataset.currency) || ''; });
+      }
+      sel.addEventListener('change', sync); sync();
+    });
+  }
+
+  /* the admin's student form: "for" decides which parts show; children can be added and removed */
+  function studentForm() {
+    var form = document.querySelector('[data-student-form]');
+    if (!form) return;
+    var sections = form.querySelectorAll('[data-for-section]'), list = form.querySelector('[data-children]'), tpl = form.querySelector('[data-child-template]');
+    function sync() {
+      var picked = form.querySelector('input[name="for"]:checked'), v = picked ? picked.value : '';
+      sections.forEach(function (s) {
+        var on = s.dataset.forSection === 'self' ? (v === 'self' || v === 'both') : (v === 'child' || v === 'both');
+        s.hidden = !on;
+        s.querySelectorAll('input, select, textarea, button').forEach(function (i) { i.disabled = !on; });
+      });
+    }
+    function number() {
+      list.querySelectorAll('[data-child]').forEach(function (c, i) { var n = c.querySelector('[data-child-n]'); if (n) n.textContent = i + 1; });
+    }
+    function nextIndex() {
+      var max = -1;
+      list.querySelectorAll('[name^="children["]').forEach(function (el) { var m = el.name.match(/^children\[(\d+)\]/); if (m) max = Math.max(max, +m[1]); });
+      return max + 1;
+    }
+    form.addEventListener('change', function (e) { if (e.target.name === 'for') sync(); });
+    var add = form.querySelector('[data-child-add]');
+    if (add) add.addEventListener('click', function () {
+      var wrap = document.createElement('div');
+      wrap.innerHTML = tpl.innerHTML.replace(/__i__/g, nextIndex());
+      var card = wrap.firstElementChild;
+      list.appendChild(card); number(); haptic();
+      if (!reduce && window.gsap) gsap.from(card, { y: 16, autoAlpha: 0, duration: .45, ease: 'power3.out', clearProps: 'all' });
+      var first = card.querySelector('input'); if (first) first.focus({ preventScroll: false });
+    });
+    list.addEventListener('click', function (e) {
+      var rm = e.target.closest('[data-child-remove]');
+      if (!rm || list.querySelectorAll('[data-child]').length < 2) return;
+      rm.closest('[data-child]').remove(); number(); haptic();
+    });
+    sync(); number();
+  }
+
+  /* the one-time password card: stars when it opens */
+  function credentials() {
+    var card = document.querySelector('[data-cred]');
+    if (card && M.sparkle && !reduce) setTimeout(function () { M.sparkle(card, 18); }, 500);
+  }
+
   document.addEventListener('DOMContentLoaded', function () {
+    copyButtons();
+    countrySelects();
+    studentForm();
+    credentials();
     moreMenu();
     decisionSheet();
     cardLayers();

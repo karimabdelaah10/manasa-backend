@@ -34,7 +34,7 @@ class SubmitTeacherApplication
                     'phone' => $phone,
                     'country_code' => $data['country_code'],
                     'whatsapp' => Phone::normalize($data['whatsapp'] ?? '') ?: null,
-                    'country' => $data['country'] ?? null,
+                    'country_id' => $data['country_id'] ?? null,
                     'email' => $data['email'] ?? null,
                     'gender' => $data['gender'],
                     'password' => $data['password'],

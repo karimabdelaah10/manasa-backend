@@ -14,32 +14,36 @@ use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Creates the pending accounts behind a student application:
+ * Creates the accounts behind a student application:
  *  - the account owner (studies themself, and/or is the guardian of the children)
  *  - one account per child, on the owner's phone and password, told apart by a student number
- * Nothing is active until an admin approves the request.
+ * From the site nothing is active until an admin approves the request.
+ * Made by an admin from the dashboard ($createdBy): the accounts are active at once, the request is
+ * recorded as approved by that admin, and every account remembers who created it.
  */
 class SubmitStudentApplication
 {
     public function __construct(private EnsurePhoneIsFree $ensurePhoneIsFree) {}
 
-    public function __invoke(array $data): RegistrationRequest
+    public function __invoke(array $data, ?User $createdBy = null): RegistrationRequest
     {
         $phone = Phone::normalize($data['owner']['phone']);
         ($this->ensurePhoneIsFree)($phone, 'owner.phone');
 
-        return DB::transaction(function () use ($data, $phone) {
+        return DB::transaction(function () use ($data, $phone, $createdBy) {
             $for = $data['for'];
+            $status = $createdBy ? UserStatus::Active : UserStatus::Pending;
             $owner = User::create([
                 'name' => $data['owner']['name'],
                 'phone' => $phone,
                 'country_code' => $data['owner']['country_code'],
                 'whatsapp' => Phone::normalize($data['owner']['whatsapp'] ?? '') ?: null,
-                'country' => $data['owner']['country'] ?? null,
+                'country_id' => $data['owner']['country_id'] ?? null,
                 'email' => $data['owner']['email'] ?? null,
                 'gender' => $data['self']['gender'] ?? null,
                 'password' => $data['owner']['password'],
-                'status' => UserStatus::Pending,
+                'status' => $status,
+                'created_by' => $createdBy?->id,
             ]);
 
             if ($for !== 'child') {
@@ -59,7 +63,8 @@ class SubmitStudentApplication
                     'gender' => $child['gender'],
                     'birth_date' => now()->subYears((int) $child['age'])->startOfYear(),
                     'password' => $owner->getAuthPassword(), // already hashed (the cast keeps it); one family password
-                    'status' => UserStatus::Pending,
+                    'status' => $status,
+                    'created_by' => $createdBy?->id,
                 ]);
                 $kid->assignRole(Role::Student->value);
                 $owner->children()->attach($kid->id);
@@ -70,7 +75,9 @@ class SubmitStudentApplication
                 'reference' => Codes::reference(RequestType::Student),
                 'type' => RequestType::Student,
                 'user_id' => $owner->id,
-                'status' => RequestStatus::Pending,
+                'status' => $createdBy ? RequestStatus::Approved : RequestStatus::Pending,
+                'reviewed_by' => $createdBy?->id,
+                'reviewed_at' => $createdBy ? now() : null,
                 'payload' => [
                     'for' => $for,
                     'owner' => Arr::except($data['owner'], ['password', 'password_confirmation']),

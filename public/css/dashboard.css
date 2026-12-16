@@ -60,7 +60,7 @@ h1, h2 { font-family: var(--f-display); font-weight: 600; margin: 0; }
 .crumb a { color: var(--deep-2); }
 .crumb a:hover { text-decoration: underline; }
 /* phone-only parts of the shell: hidden on desktop (shown in the app-shell block at the end) */
-.app-top, .tabbar, .mobile-menu, .decide-fab, .sheet-grab, .sheet-close { display: none; }
+.app-top, .tabbar, .mobile-menu, .decide-fab, .btn.decide-fab, .sheet-grab, .sheet-close { display: none; }
 
 /* ---------- pieces ---------- */
 .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); box-shadow: var(--shadow); padding: 20px; margin-bottom: 18px; }
@@ -390,7 +390,7 @@ html.is-entering .loader { transition: none; }
   .pager a, .pager span { min-height: 48px; display: inline-flex; align-items: center; }
 
   /* the decision card turns into a bottom sheet (only while the application is open) */
-  .decide-fab { position: fixed; z-index: 50; display: inline-flex; left: 50%; translate: -50% 0; width: min(520px, calc(100% - 32px)); min-height: 54px; border-radius: 16px;
+  .decide-fab, .btn.decide-fab { position: fixed; z-index: 50; display: inline-flex; left: 50%; translate: -50% 0; width: min(520px, calc(100% - 32px)); min-height: 54px; border-radius: 16px;
     bottom: calc(var(--tabbar-h) + 22px + env(safe-area-inset-bottom, 0px)); box-shadow: 0 14px 26px -8px rgba(201, 162, 74, .8); transition: opacity .25s, visibility 0s, scale .15s; }
   .decide-fab:active { transform: none; scale: .97; }
   .decision-open .decide-fab { opacity: 0; visibility: hidden; transition: opacity .25s, visibility 0s .25s; }
@@ -406,3 +406,116 @@ html.is-entering .loader { transition: none; }
   .decision .choice { min-height: 52px; }
   .decision .sheet-err { display: block; margin: -4px 0 14px; padding: 10px 14px; border-radius: 12px; background: var(--bad-bg); color: var(--bad); font-size: 14px; font-weight: 500; }
 }
+
+/* =========================================================
+   Countries (brief 093): list, form, confirm. Same cards / .table / .field / pills.
+   ========================================================= */
+.cn-note { margin: -8px 0 14px; }
+.cn-inline { display: inline; margin: 0; }
+.cn-toggle { border: 0; font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; }
+.field input[type="number"] { font: inherit; font-weight: 400; border: 1px solid var(--line); background: #FFFDF8; border-radius: 11px; padding: 11px 13px; color: var(--ink); }
+.cn-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 18px; }
+.cn-wide { grid-column: 1 / -1; }
+.cn-form { max-width: 780px; }
+.cn-confirm { max-width: 640px; }
+.cn-warn { text-shadow: none; }
+.form-actions { display: flex; gap: 10px; align-items: center; margin: 0; }
+.form-actions .btn { min-width: 140px; }
+.cn-users-label { display: none; }
+
+@media (max-width: 1080px) {
+  .cn-grid { grid-template-columns: 1fr; }
+  .cn-form, .cn-confirm { max-width: none; }
+  .cn-users-label { display: inline; }
+  /* the countries table, as app list rows: name + state on top, currency + users under */
+  .table.t-countries td:nth-child(2), .table.t-countries td:nth-child(4) { display: none; }
+  .table.t-countries td:nth-child(1) { grid-column: 1; grid-row: 1; font-size: 16px; }
+  .table.t-countries td:nth-child(3) { display: block; grid-column: 1; grid-row: 2; font-size: 13px; }
+  .table.t-countries td:nth-child(5) { grid-column: 2; grid-row: 2; justify-self: end; font-size: 12.5px; }
+  .table.t-countries td:nth-child(6) { grid-column: 2; grid-row: 1; justify-self: end; }
+  .cn-toggle { min-height: 36px; display: inline-flex; align-items: center; }
+  /* the gold action button stays in view above the tab bar */
+  .cn-form .form-actions, .cn-confirm .form-actions { position: sticky; z-index: 30; flex-direction: column-reverse; align-items: stretch; gap: 8px;
+    bottom: calc(var(--tabbar-h) + 18px + env(safe-area-inset-bottom, 0px)); }
+  .form-actions .btn { width: 100%; }
+  .form-actions .btn.gold { box-shadow: 0 14px 26px -8px rgba(201, 162, 74, .8); }
+  .field input[type="number"] { font-size: 16px; }
+}
+
+/* =========================================================
+   People pages (brief 094): teachers, students, admins, the one-time password card.
+   Same cards / .table / .field / pills / .row-link as the rest.
+   ========================================================= */
+[hidden] { display: none !important; }
+.st-active { background: var(--ok-bg); color: var(--ok); }
+.st-suspended { background: var(--bad-bg); color: var(--bad); }
+.field select { font: inherit; font-weight: 400; border: 1px solid var(--line); background: #FFFDF8; border-radius: 11px; padding: 11px 13px; color: var(--ink); text-shadow: none; }
+.field select:focus { outline: 0; border-color: var(--gold); box-shadow: 0 0 0 3px rgba(201, 162, 74, .22); }
+.btn.danger { color: var(--bad); border-color: #E9C4C0; }
+.btn.sm { padding: 6px 14px; font-size: 13px; }
+.acct-actions { display: flex; flex-direction: column; gap: 10px; margin: 0 0 10px; }
+.acct-actions form { margin: 0; }
+.acct-actions .btn { width: 100%; }
+form.acct-actions { margin-top: 10px; }
+.inline-form { display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap; }
+.inline-form .field { flex: 1; min-width: 220px; margin-bottom: 0; }
+.desk-only { display: inline-flex; }
+
+/* choice chips (days, times, goals) */
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { position: relative; cursor: pointer; }
+.chip input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+.chip span { display: inline-flex; align-items: center; min-height: 38px; padding: 0 14px; border-radius: 99px; border: 1px solid var(--line); background: var(--surface); font-size: 14px; font-weight: 500; color: var(--muted); text-shadow: none; transition: background .2s, color .2s, border-color .2s; }
+.chip input:checked + span { background: var(--deep); border-color: var(--deep); color: #fff; }
+.chip input:focus-visible + span { box-shadow: 0 0 0 3px rgba(201, 162, 74, .4); }
+.add-child { margin-bottom: 18px; }
+.child-card:only-child [data-child-remove] { display: none; }
+.pick-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 14px; max-height: 360px; overflow-y: auto; }
+.pick { display: flex; align-items: center; gap: 10px; border: 1.5px solid var(--line); border-radius: 12px; padding: 9px 12px; cursor: pointer; text-shadow: none; background: var(--surface); }
+.pick:has(input:checked) { border-color: var(--deep); background: var(--cream); }
+.pick input { accent-color: var(--deep); width: 18px; height: 18px; margin: 0; }
+.pick small { display: block; color: var(--muted); font-size: 12.5px; }
+
+/* students: a family is one card, owner row then the kids */
+.family { padding: 8px 14px; }
+.family .row-link { padding-inline: 4px; }
+.family-owner b { font-family: var(--f-display); font-size: 17px; color: var(--deep); }
+.family-kid { padding-inline-start: 26px !important; }
+a.stat:not(.accent) { transition: transform .2s; }
+a.stat:not(.accent):hover { transform: translateY(-2px); }
+
+/* the one-time password card: a card on desktop, a bottom sheet on phones */
+.cred-scrim { display: none; }
+.cred-sheet { border: 1.5px solid var(--gold); max-width: 640px; }
+.cred-hint { margin: 0 0 12px; }
+.cred-box { display: flex; align-items: center; gap: 12px; background: var(--deep); border-radius: 14px; padding: 12px 14px; margin-bottom: 12px; }
+.cred-pass { flex: 1; min-width: 0; font-family: ui-monospace, 'SFMono-Regular', Menlo, monospace; font-size: 24px; letter-spacing: 2px; color: var(--gold); text-shadow: none; overflow-wrap: anywhere; user-select: all; }
+.cred-box .btn { flex: none; min-width: 96px; }
+.cred-warn { margin: 0 0 16px; padding: 10px 14px; border-radius: 12px; background: var(--warn-bg); color: var(--warn); font-size: 14px; font-weight: 500; text-shadow: none; }
+.cred-acc small { display: block; }
+
+@media (max-width: 1080px) {
+  .desk-only { display: none; }
+  .pick-list { grid-template-columns: 1fr; max-height: none; }
+  .inline-form { flex-direction: column; align-items: stretch; }
+  .inline-form .field { min-width: 0; }
+  .inline-form .btn { width: 100%; }
+  .chip span { min-height: 44px; }
+  .family-kid { padding-inline-start: 18px !important; }
+  /* people tables as app list rows: name + state on top, phone + the one number under */
+  .table.t-people td.c-hide { display: none; }
+  .table.t-people td.c-main { display: block; grid-column: 1; grid-row: 1; font-size: 16px; }
+  .table.t-people td.c-sub { display: block; grid-column: 1; grid-row: 2; font-size: 13px; color: var(--muted); }
+  .table.t-people td.c-end { display: block; grid-column: 2; grid-row: 1; justify-self: end; }
+  .table.t-people td.c-end2 { display: block; grid-column: 2; grid-row: 2; justify-self: end; font-size: 12.5px; }
+  /* the password card as a bottom sheet over a scrim (it stays until the admin taps the button inside) */
+  .cred-scrim { display: block; }
+  .card.cred-sheet, .card.cred-sheet.has-symbols { position: fixed; z-index: 81; left: 0; right: 0; bottom: 0; top: auto; margin: 0; width: 100%; max-width: none; max-height: 92svh;
+    overflow-y: auto; overscroll-behavior: contain; border: 0; border-radius: 28px 28px 0 0; padding: 0 20px calc(20px + env(safe-area-inset-bottom, 0px));
+    box-shadow: 0 -20px 60px -20px rgba(0, 0, 0, .4); animation: cred-up .45s cubic-bezier(.2, .8, .2, 1) both; }
+  .cred-sheet .sheet-grab { display: block; width: 44px; height: 5px; margin: 10px auto 6px; border-radius: 99px; background: rgba(24, 40, 58, .22); }
+  .cred-pass { font-size: 20px; }
+  .cred-sheet .form-actions { position: static; }
+}
+@keyframes cred-up { from { transform: translateY(100%); } to { transform: translateY(0); } }
+@media (prefers-reduced-motion: reduce) { .cred-sheet { animation: none !important; } }

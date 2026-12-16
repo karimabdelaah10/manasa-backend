@@ -11,6 +11,7 @@ class DatabaseSeeder extends Seeder
     public function run(): void
     {
         $this->call(RolesSeeder::class);
+        $this->call(CountriesSeeder::class);
 
         // the first super admin, from .env
         $admin = User::firstOrCreate(

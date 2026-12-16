@@ -6,8 +6,8 @@
     <span class="symbols-layer" data-symbols="stat" data-density=".35"></span><small>طلبات طلاب مستنية</small><b data-count="{{ $stats['pending_students'] }}">{{ $stats['pending_students'] }}</b></a>
   <a class="stat accent has-symbols" href="{{ route('dashboard.applications.index', ['type' => 'teacher']) }}">
     <span class="symbols-layer" data-symbols="stat" data-density=".35"></span><small>طلبات معلمين مستنية</small><b data-count="{{ $stats['pending_teachers'] }}">{{ $stats['pending_teachers'] }}</b></a>
-  <div class="stat"><small>طلاب مفعّلين</small><b data-count="{{ $stats['students'] }}">{{ $stats['students'] }}</b></div>
-  <div class="stat"><small>معلمين مفعّلين</small><b data-count="{{ $stats['teachers'] }}">{{ $stats['teachers'] }}</b></div>
+  <a class="stat" href="{{ route('dashboard.students.index') }}"><small>طلاب مفعّلين</small><b data-count="{{ $stats['students'] }}">{{ $stats['students'] }}</b></a>
+  <a class="stat" href="{{ route('dashboard.teachers.index', ['status' => 'active']) }}"><small>معلمين مفعّلين</small><b data-count="{{ $stats['teachers'] }}">{{ $stats['teachers'] }}</b></a>
 </section>
 
 <section class="card">

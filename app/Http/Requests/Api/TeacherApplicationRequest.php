@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Api;
 
+use App\Support\CountryPhoneCode;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -21,7 +22,7 @@ class TeacherApplicationRequest extends FormRequest
             'phone' => ['required', 'string', 'min:7', 'max:20'],
             'country_code' => ['required', 'string', 'max:6'],
             'whatsapp' => ['nullable', 'string', 'max:20'],
-            'country' => ['nullable', 'string', 'max:60'],
+            'country_id' => ['nullable', 'integer', Rule::exists('countries', 'id')->where('is_active', true)],
             'email' => ['nullable', 'email', 'max:150'],
             'password' => ['required', 'string', 'min:8', 'confirmed'],
 
@@ -45,6 +46,12 @@ class TeacherApplicationRequest extends FormRequest
 
             'agree' => ['accepted'],
         ];
+    }
+
+    /** the phone code must be the chosen country's */
+    public function after(): array
+    {
+        return [fn ($v) => CountryPhoneCode::check($v, 'country_id', 'country_code', $this->input('country_id'), $this->input('country_code'))];
     }
 
     public function attributes(): array

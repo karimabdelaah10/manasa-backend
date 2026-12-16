@@ -5,8 +5,10 @@ namespace App\Models;
 use App\Enums\Role;
 use App\Enums\UserStatus;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use PHPOpenSourceSaver\JWTAuth\Contracts\JWTSubject;
@@ -21,7 +23,7 @@ class User extends Authenticatable implements JWTSubject
 
     protected $fillable = [
         'name', 'phone', 'country_code', 'whatsapp', 'student_number', 'email',
-        'gender', 'birth_date', 'country', 'status', 'hourly_rate', 'password',
+        'gender', 'birth_date', 'country_id', 'status', 'hourly_rate', 'created_by', 'password',
     ];
 
     protected $hidden = ['password', 'remember_token'];
@@ -59,6 +61,21 @@ class User extends Authenticatable implements JWTSubject
         return $this->belongsToMany(User::class, 'guardian_student', 'student_id', 'guardian_id')->withTimestamps();
     }
 
+    public function country(): BelongsTo
+    {
+        return $this->belongsTo(Country::class);
+    }
+
+    /** the teacher's hourly rate, in the currency of their country */
+    public function formattedRate(): string
+    {
+        if ($this->hourly_rate === null) {
+            return '—';
+        }
+
+        return $this->country ? $this->country->money($this->hourly_rate) : (string) $this->hourly_rate;
+    }
+
     public function registrationRequests(): HasMany
     {
         return $this->hasMany(RegistrationRequest::class);
@@ -91,6 +108,18 @@ class User extends Authenticatable implements JWTSubject
         return $this->adminAssignments()->whereNull('ends_at')->latest('starts_at')->first()?->admin;
     }
 
+    /** the open assignment row (ends_at null): who is responsible for this teacher now */
+    public function currentAssignment(): HasOne
+    {
+        return $this->hasOne(AdminTeacherAssignment::class, 'teacher_id')
+            ->ofMany(['starts_at' => 'max', 'id' => 'max'], fn ($q) => $q->whereNull('ends_at'));
+    }
+
+    public function creator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'created_by');
+    }
+
     public function ledger(): HasMany
     {
         return $this->hasMany(TeacherLedgerEntry::class, 'teacher_id');
@@ -105,6 +134,11 @@ class User extends Authenticatable implements JWTSubject
     public function isSuperAdmin(): bool
     {
         return $this->hasRole(Role::SuperAdmin->value);
+    }
+
+    public function isAdmin(): bool
+    {
+        return $this->hasRole(Role::Admin->value);
     }
 
     public function canUseDashboard(): bool
