@@ -44,11 +44,56 @@
     if (ok && M.sparkle) setTimeout(function () { M.sparkle(ok, 18); }, 700);
   }
 
+  /* a symbols layer behind the content of every white card / table (must run before Symbols.init).
+     Under 860px the cards get half the density. */
+  var CARD_DENSITY = .3;
+  function cardDensity() { return window.innerWidth < 860 ? CARD_DENSITY / 2 : CARD_DENSITY; }
+  function cardLayers() {
+    if (reduce) return;
+    document.querySelectorAll('.main .card').forEach(function (card) {
+      var layer = document.createElement('div');
+      layer.className = 'symbols-layer card-symbols';
+      layer.setAttribute('data-symbols', 'card');
+      layer.setAttribute('aria-hidden', 'true');
+      layer.dataset.density = cardDensity();
+      card.classList.add('has-symbols');
+      card.insertBefore(layer, card.firstChild);
+    });
+    /* registered before Symbols' own resize handler, so the new density is read when it refills */
+    window.addEventListener('resize', function () {
+      var d = cardDensity();
+      document.querySelectorAll('.card-symbols').forEach(function (l) { l.dataset.density = d; });
+    });
+  }
+
+  /* small bursts of stars (6) on the light surfaces */
+  function bursts() {
+    if (reduce || !M.sparkle) return;
+    /* a filter tab, just before the page change */
+    document.querySelectorAll('.seg a').forEach(function (a) {
+      a.addEventListener('click', function (e) {
+        if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+        M.sparkle(a, 6);
+      });
+    });
+    /* Enter in the search box */
+    var q = document.querySelector('.search input[name="q"]');
+    if (q) q.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' && !e.isComposing) M.sparkle(q.closest('.search') || q, 6);
+    });
+    /* the first time the pointer enters a white stat card: once per card per visit */
+    document.querySelectorAll('.stat:not(.accent)').forEach(function (s) {
+      s.addEventListener('pointerenter', function () { M.sparkle(s, 6); }, { once: true });
+    });
+  }
+
   document.addEventListener('DOMContentLoaded', function () {
+    cardLayers();
     M.Waves && M.Waves.init();
     M.Symbols && M.Symbols.init();
     reveal();
     counters();
     celebrate();
+    bursts();
   });
 })(window.Manasa = window.Manasa || {});

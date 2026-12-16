@@ -250,3 +250,21 @@ html.is-entering .loader { transition: none; }
 .sparkle--alt svg { fill: var(--c-accent-text); }
 
 @media (prefers-reduced-motion: reduce) { .loader-logo .loader-frame { animation: none; } .symbols-layer { display: none; } }
+
+/* =========================================================
+   Motion on the light surfaces (beige page + white cards)
+   Same symbols and stars, in colours that read on light.
+   ========================================================= */
+/* the beige page: one fixed layer behind everything, so it only shows in the gaps (also the login's beige side) */
+.page-symbols { position: fixed; z-index: -1; color: #A8832F; opacity: .14; }
+
+/* white cards and tables: a faint navy layer behind the content (layers are added by dashboard.js) */
+.card > .symbols-layer.card-symbols { color: #0F2A44; opacity: .06; }
+/* the decision card is sticky: keep it sticky (it is already a positioned box for its layer) */
+.card.sticky.has-symbols { position: sticky; }
+
+/* stars on light: deeper gold, with a light gold */
+.sparkle svg { fill: #A8832F; }
+.sparkle--alt svg { fill: #E3C77E; }
+
+@media (max-width: 1100px) { .card.sticky.has-symbols { position: relative; } }

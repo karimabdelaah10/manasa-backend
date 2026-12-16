@@ -57,6 +57,7 @@
       </div>
     </aside>
     <div class="main">
+      <div class="symbols-layer page-symbols" data-symbols="page" data-density=".5" aria-hidden="true"></div>
       <header class="top">
         <button class="icon menu" type="button" aria-label="القائمة" onclick="document.body.classList.toggle('nav-open')"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
         <div>

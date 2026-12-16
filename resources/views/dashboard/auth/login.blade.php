@@ -2,6 +2,7 @@
 @section('title', 'تسجيل الدخول')
 @section('content')
 <div class="login">
+  <div class="symbols-layer page-symbols" data-symbols="page" data-density=".5" aria-hidden="true"></div>
   <div class="login-art" aria-hidden="true">
     <div class="symbols-layer" data-symbols="login" data-density=".8"></div>
     <div class="star"></div>
