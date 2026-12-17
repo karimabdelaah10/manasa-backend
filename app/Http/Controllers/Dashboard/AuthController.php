@@ -23,10 +23,14 @@ class AuthController extends Controller
     {
         $data = $request->validate([
             'phone' => ['required', 'string', 'max:20'],
+            'country_code' => ['nullable', 'string', 'max:6'],   // optional: without it the phone alone is matched
             'password' => ['required', 'string'],
         ]);
 
-        $user = User::where('phone', Phone::normalize($data['phone']))->whereNull('student_number')->latest('id')->first();
+        $countryCode = Phone::countryCode($data['country_code'] ?? null);
+        $user = User::where('phone', Phone::normalize($data['phone'], $countryCode))
+            ->when($countryCode !== '', fn ($q) => $q->where('country_code', $countryCode))
+            ->whereNull('student_number')->latest('id')->first();
 
         if (! $user || ! Hash::check($data['password'], $user->password) || ! $user->isActive() || ! $user->canUseDashboard()) {
             throw ValidationException::withMessages(['phone' => 'رقم الموبايل أو كلمة المرور غير صحيحة.']);

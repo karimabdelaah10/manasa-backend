@@ -27,8 +27,8 @@ class SubmitStudentApplication
 
     public function __invoke(array $data, ?User $createdBy = null): RegistrationRequest
     {
-        $phone = Phone::normalize($data['owner']['phone']);
-        ($this->ensurePhoneIsFree)($phone, 'owner.phone');
+        $phone = Phone::normalize($data['owner']['phone'], $data['owner']['country_code']);
+        ($this->ensurePhoneIsFree)($phone, 'owner.phone', $data['owner']['country_code']);
 
         return DB::transaction(function () use ($data, $phone, $createdBy) {
             $for = $data['for'];
@@ -37,7 +37,7 @@ class SubmitStudentApplication
                 'name' => $data['owner']['name'],
                 'phone' => $phone,
                 'country_code' => $data['owner']['country_code'],
-                'whatsapp' => Phone::normalize($data['owner']['whatsapp'] ?? '') ?: null,
+                'whatsapp' => Phone::normalize($data['owner']['whatsapp'] ?? '', $data['owner']['country_code']) ?: null,
                 'country_id' => $data['owner']['country_id'],
                 'email' => $data['owner']['email'] ?? null,
                 'gender' => $data['self']['gender'] ?? null,

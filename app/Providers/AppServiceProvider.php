@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use App\Support\ArabicDigitsValidator;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -21,6 +23,7 @@ class AppServiceProvider extends ServiceProvider
     {
         // Arabic dates in the dashboard ("منذ دقيقتين", "١٦ ديسمبر")
         \Carbon\Carbon::setLocale(config('app.locale'));
-        //
+        // numbers inside lang/ar/validation.php messages as Arabic-Indic digits
+        Validator::resolver(fn ($translator, $data, $rules, $messages, $attributes) => new ArabicDigitsValidator($translator, $data, $rules, $messages, $attributes));
     }
 }

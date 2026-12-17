@@ -23,8 +23,8 @@ class SubmitTeacherApplication
     /** @param array{recitation: UploadedFile, ijazah_file?: ?UploadedFile} $files */
     public function __invoke(array $data, array $files): RegistrationRequest
     {
-        $phone = Phone::normalize($data['phone']);
-        ($this->ensurePhoneIsFree)($phone, 'phone');
+        $phone = Phone::normalize($data['phone'], $data['country_code']);
+        ($this->ensurePhoneIsFree)($phone, 'phone', $data['country_code']);
 
         $stored = [];
         try {
@@ -33,7 +33,7 @@ class SubmitTeacherApplication
                     'name' => $data['name'],
                     'phone' => $phone,
                     'country_code' => $data['country_code'],
-                    'whatsapp' => Phone::normalize($data['whatsapp'] ?? '') ?: null,
+                    'whatsapp' => Phone::normalize($data['whatsapp'] ?? '', $data['country_code']) ?: null,
                     'country_id' => $data['country_id'] ?? null,
                     'email' => $data['email'] ?? null,
                     'gender' => $data['gender'],

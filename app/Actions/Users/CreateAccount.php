@@ -29,9 +29,9 @@ class CreateAccount
      */
     public function __invoke(Role $role, array $data, User $by, ?User $responsibleAdmin = null): array
     {
-        $phone = Phone::normalize($data['phone']);
-        ($this->ensurePhoneIsFree)($phone, 'phone');
         $country = Country::findOrFail($data['country_id']);
+        $phone = Phone::normalize($data['phone'], $country->phone_code);
+        ($this->ensurePhoneIsFree)($phone, 'phone', $country->phone_code);
         $password = GeneratedPassword::make();
 
         $user = DB::transaction(function () use ($role, $data, $by, $responsibleAdmin, $phone, $country, $password) {

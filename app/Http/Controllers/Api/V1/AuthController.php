@@ -27,14 +27,17 @@ class AuthController extends Controller
         $data = $request->validate([
             'role' => ['required', Rule::in(['student', 'teacher'])],
             'phone' => ['required', 'string', 'max:20'],
+            'country_code' => ['nullable', 'string', 'max:6'],   // optional for old clients
             'student_number' => ['nullable', 'string', 'max:12'],
             'password' => ['required', 'string'],
         ]);
 
-        $phone = Phone::normalize($data['phone']);
+        $countryCode = Phone::countryCode($data['country_code'] ?? null);
+        $phone = Phone::normalize($data['phone'], $countryCode);
         $number = Phone::digits($data['student_number'] ?? '') ?: null;
 
-        $query = User::where('phone', $phone);
+        $query = User::where('phone', $phone)
+            ->when($countryCode !== '', fn ($q) => $q->where('country_code', $countryCode));
         $number ? $query->where('student_number', $number) : $query->whereNull('student_number');
         $user = $query->where('status', '!=', UserStatus::Rejected)->latest('id')->first();
 

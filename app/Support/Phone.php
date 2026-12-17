@@ -9,10 +9,38 @@ namespace App\Support;
  */
 class Phone
 {
-    /** the national number: digits only (Arabic-Indic digits turned into Latin), without leading zeros */
-    public static function normalize(?string $phone): string
+    /**
+     * the national number: digits only (Arabic-Indic digits turned into Latin), without leading zeros.
+     * With a known country code, a number typed together with it is cut back to the national number:
+     * +201011112222, 00201011112222 and 201011112222 with "+20" all give 1011112222.
+     * Without a country code nothing is guessed.
+     */
+    public static function normalize(?string $phone, ?string $countryCode = null): string
     {
-        return ltrim(self::digits($phone), '0');
+        $digits = self::digits($phone);
+        $code = self::digits($countryCode);
+
+        if ($code !== '') {
+            foreach (['00'.$code, $code] as $prefix) {
+                if (str_starts_with($digits, $prefix) && strlen($digits) > strlen($prefix)) {
+                    $digits = substr($digits, strlen($prefix));
+                    break;
+                }
+            }
+        }
+
+        return ltrim($digits, '0');
+    }
+
+    /** a country code in the stored shape: "+20" (also from "20", "0020" or " + 20 "); empty string when none is given */
+    public static function countryCode(?string $code): string
+    {
+        $digits = self::digits($code);
+        if (str_starts_with($digits, '00')) {
+            $digits = substr($digits, 2);
+        }
+
+        return $digits === '' ? '' : '+'.$digits;
     }
 
     /** digits only, nothing else touched (student numbers use this: a leading zero there would be real) */

@@ -69,7 +69,7 @@ class Brief103Test extends TestCase
 
         $v = Validator::make(['name' => 'اب'], ['name' => 'min:3']);
         $this->assertTrue($v->fails());
-        $this->assertSame('الاسم لازم يكون 3 حروف على الأقل.', $v->errors()->first('name'));
+        $this->assertSame('الاسم لازم يكون ٣ حروف على الأقل.', $v->errors()->first('name'));
     }
 
     public function test_an_api_validation_error_is_in_arabic_with_the_field_name(): void
