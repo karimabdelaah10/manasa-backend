@@ -18,12 +18,17 @@ use Illuminate\Validation\ValidationException;
  */
 class MarkTeacherAbsent
 {
-    public function __construct(private ReportHalaqa $report, private MoveMakeupHalaqa $move) {}
+    public function __construct(private ReportHalaqa $report, private MoveMakeupHalaqa $move, private ApproveHalaqa $approve) {}
 
-    /** @return Halaqa|null the make-up, or null when none exists (blocked by the council end date and no date was given) */
-    public function __invoke(Halaqa $halaqa, User $by, ?CarbonInterface $makeupAt = null): ?Halaqa
+    /**
+     * The admin's own record is approved at once (brief 100), by the same ApproveHalaqa path as «اعتمد»: a student with
+     * a pending postponement request waits alone. If approval is refused, everything here is rolled back.
+     *
+     * @return Halaqa|null the make-up, or null when none exists (blocked by the council end date and no date was given)
+     */
+    public function __invoke(Halaqa $halaqa, User $by, ?CarbonInterface $makeupAt = null, bool $confirmClash = false): ?Halaqa
     {
-        return DB::transaction(function () use ($halaqa, $by, $makeupAt) {
+        return DB::transaction(function () use ($halaqa, $by, $makeupAt, $confirmClash) {
             $halaqa = Halaqa::whereKey($halaqa->id)->lockForUpdate()->firstOrFail();
 
             if ($halaqa->status !== HalaqaStatus::Scheduled || $halaqa->isReported()) {
@@ -36,7 +41,11 @@ class MarkTeacherAbsent
             $halaqa = ($this->report)($halaqa, $by, false, [], NotHeldReason::Teacher);
             AuditLog::record($by, 'halaqa.teacher_absent', $halaqa, ['status' => 'scheduled'], ['status' => 'not_held', 'not_held_reason' => 'teacher']);
 
-            return $makeupAt ? ($this->move)($halaqa, $by, $makeupAt) : $halaqa->makeup()->first();
+            $makeup = $makeupAt ? ($this->move)($halaqa, $by, $makeupAt, $confirmClash) : $halaqa->makeup()->first();
+
+            ($this->approve)($halaqa, $by);      // refuses with a message: the whole transaction rolls back
+
+            return $makeup;
         });
     }
 }

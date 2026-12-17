@@ -11,6 +11,7 @@ use App\Actions\Halaqas\ReportHalaqa;
 use App\Enums\HalaqaStatus;
 use App\Enums\NotHeldReason;
 use App\Enums\PostponementStatus;
+use App\Exceptions\TeacherTimeClash;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Dashboard\RecordHalaqaRequest;
 use App\Models\AuditLog;
@@ -159,10 +160,24 @@ class HalaqaController extends Controller
 
         // typed in the teacher's zone (empty: the make-up stays at the end of the batch)
         $at = ! empty($data['makeup_at']) ? Carbon::parse($data['makeup_at'], Zone::of($halaqa->council->teacher))->utc() : null;
-        $makeup = $mark($halaqa, $request->user(), $at);
+        try {
+            $makeup = $mark($halaqa, $request->user(), $at, $request->boolean('confirm_clash'));
+        } catch (TeacherTimeClash $e) {
+            return $this->clashBack($e, $halaqa);
+        }
 
-        return redirect()->route('dashboard.halaqas.index', ['tab' => 'review'])
-            ->with('status', $makeup ? 'اتسجل غياب المعلم وحلقة التعويض متجدولة.' : 'اتسجل غياب المعلم. حلقة التعويض هتقع بعد تاريخ نهاية المجلس: حدد ميعادها بنفسك من صفحة الحلقة.');
+        // approved at once by this admin (brief 100): it is not in «مستنية الاعتماد»
+        return redirect()->route('dashboard.halaqas.show', $halaqa)
+            ->with('status', $makeup ? 'اتسجل غياب المعلم واتعتمدت الحلقة وحلقة التعويض متجدولة.' : 'اتسجل غياب المعلم واتعتمدت الحلقة. حلقة التعويض هتقع بعد تاريخ نهاية المجلس: حدد ميعادها بنفسك من صفحة الحلقة.');
+    }
+
+    /** back to the form with the clashing halaqas listed and the «كمّل رغم التعارض» checkbox */
+    private function clashBack(TeacherTimeClash $e, Halaqa $halaqa): RedirectResponse
+    {
+        $teacher = $halaqa->council->teacher;
+        $lines = $e->clashes->map(fn (Halaqa $h) => $h->council->displayName().' — '.Zone::show($h->scheduled_at, $teacher).' ('.$h->duration_minutes.' دقيقة)')->all();
+
+        return back()->withInput()->withErrors($e->errors())->with('clashes', $lines);
     }
 
     /** «غيّر ميعاد التعويض»: the make-up itself, or the not-held halaqa whose make-up was blocked */
@@ -181,7 +196,11 @@ class HalaqaController extends Controller
         $data = $request->validate(['makeup_at' => ['required', 'date_format:Y-m-d\TH:i']], [], ['makeup_at' => 'موعد التعويض']);
         $halaqa->load('council.teacher.country');
 
-        $move($halaqa, $request->user(), Carbon::parse($data['makeup_at'], Zone::of($halaqa->council->teacher))->utc());
+        try {
+            $move($halaqa, $request->user(), Carbon::parse($data['makeup_at'], Zone::of($halaqa->council->teacher))->utc(), $request->boolean('confirm_clash'));
+        } catch (TeacherTimeClash $e) {
+            return $this->clashBack($e, $halaqa);
+        }
 
         return redirect()->route('dashboard.halaqas.show', $halaqa)->with('status', 'اتغيّر ميعاد حلقة التعويض.');
     }

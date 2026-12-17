@@ -127,7 +127,7 @@ never shows other families' students or reports). Validation / business errors �
 they are exact, without one they are read in the sender's zone.
 
 **Halaqa** `{id, council_id, council_name, scheduled_at, scheduled_at_local, timezone, duration_minutes, status
-(scheduled|held|not_held|teacher_absent|postponed|cancelled), is_makeup, rescheduled_from_id, batch_id, reported,
+(scheduled|held|not_held|postponed|cancelled), is_makeup, rescheduled_from_id, batch_id, reported,
 reported_at, approved, approved_at, attendances[]}` · **attendance** `{student_id, student_name, status
 (present|absent|excused), new: {from:{surah,ayah}, to:{…}}|null, review: …|null, rating (excellent|very_good|good|repeat)|null, note}`.
 

@@ -641,3 +641,9 @@ a.stat:not(.accent):hover { transform: translateY(-2px); }
 @media (max-width: 1080px) {
   .acct-sheet .sheet-err { display: block; margin: 0 0 14px; padding: 10px 14px; border-radius: 12px; background: var(--bad-bg); color: var(--bad); font-size: 14px; font-weight: 500; }
 }
+
+/* make-up time clash warning (brief 100): inside the same form card */
+.clash-warn { margin: 14px 0; padding: 14px 16px; border-radius: 14px; border: 1.5px solid var(--gold); background: var(--cream); color: var(--deep); }
+.clash-warn ul { margin: 8px 0 12px; padding-inline-start: 20px; }
+.clash-warn .check { display: flex; align-items: center; gap: 10px; font-weight: 600; min-height: 44px; }
+.clash-warn .check input { width: 20px; height: 20px; accent-color: var(--gold); }

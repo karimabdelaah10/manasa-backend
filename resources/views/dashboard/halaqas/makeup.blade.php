@@ -22,6 +22,7 @@
     <label class="field"><span>الميعاد الجديد <small class="muted">بتوقيت المعلم ({{ Zone::of($teacher) }})</small></span>
       <input type="datetime-local" name="makeup_at" value="{{ old('makeup_at') }}" required dir="ltr">
       @error('makeup_at')<small class="field-err">{{ $message }}</small>@enderror</label>
+    @include('dashboard.halaqas._clash')
     <p class="muted small">لازم يكون في المستقبل وفي أو قبل تاريخ نهاية المجلس. التغيير بيتسجل في السجل.</p>
   </section>
   <div class="form-actions">

@@ -7,7 +7,6 @@ enum HalaqaStatus: string
     case Scheduled = 'scheduled';
     case Held = 'held';
     case NotHeld = 'not_held';
-    case TeacherAbsent = 'teacher_absent';
     case Postponed = 'postponed';
     case Cancelled = 'cancelled';
 
@@ -17,7 +16,6 @@ enum HalaqaStatus: string
             self::Scheduled => 'مجدولة',
             self::Held => 'اتعملت',
             self::NotHeld => 'ماتعملتش',
-            self::TeacherAbsent => 'المعلم غايب',
             self::Postponed => 'اتأجلت',
             self::Cancelled => 'ملغية',
         };

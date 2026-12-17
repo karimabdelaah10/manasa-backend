@@ -103,7 +103,7 @@ return new class extends Migration
             $table->foreignId('batch_id')->nullable()->constrained()->nullOnDelete();
             $table->timestamp('scheduled_at')->index();
             $table->unsignedSmallInteger('duration_minutes');  // the scheduled length the teacher is paid for
-            // scheduled | held | not_held | teacher_absent | postponed | cancelled
+            // scheduled | held | not_held | postponed | cancelled
             $table->string('status', 20)->default('scheduled')->index();
             $table->boolean('is_makeup')->default(false);
             $table->foreignId('rescheduled_from_id')->nullable()->constrained('halaqas')->nullOnDelete();
