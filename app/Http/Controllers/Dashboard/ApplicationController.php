@@ -7,6 +7,7 @@ use App\Enums\RequestStatus;
 use App\Enums\RequestType;
 use App\Http\Controllers\Controller;
 use App\Models\RegistrationRequest;
+use App\Support\Phone;
 use App\Models\RegistrationRequestFile;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -30,7 +31,7 @@ class ApplicationController extends Controller
             ->when($status !== 'open' && RequestStatus::tryFrom($status), fn ($w) => $w->where('status', $status))
             ->when($q !== '', fn ($w) => $w->where(fn ($x) => $x
                 ->where('reference', 'like', "%$q%")
-                ->orWhereHas('user', fn ($u) => $u->where('name', 'like', "%$q%")->orWhere('phone', 'like', "%$q%"))))
+                ->orWhereHas('user', fn ($u) => $u->where('name', 'like', "%$q%")->orWhere('phone', 'like', '%'.Phone::searchTerm($q).'%'))))
             ->latest()
             ->paginate(15)
             ->withQueryString();

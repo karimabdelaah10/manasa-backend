@@ -11,6 +11,7 @@ use App\Http\Requests\Dashboard\StoreTeacherRequest;
 use App\Http\Requests\Dashboard\UpdateTeacherRequest;
 use App\Models\Country;
 use App\Models\User;
+use App\Support\Phone;
 use App\Support\Visibility;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -31,7 +32,7 @@ class TeacherController extends Controller
             ->with(['country', 'currentAssignment.admin'])
             ->withCount('taughtCouncils')
             ->when(UserStatus::tryFrom($status), fn ($w, $s) => $w->where('users.status', $s->value))
-            ->when($q !== '', fn ($w) => $w->where(fn ($x) => $x->where('users.name', 'like', "%$q%")->orWhere('users.phone', 'like', "%$q%")))
+            ->when($q !== '', fn ($w) => $w->where(fn ($x) => $x->where('users.name', 'like', "%$q%")->orWhere('users.phone', 'like', '%'.Phone::searchTerm($q).'%')))
             ->orderBy('users.name')
             ->paginate(15)
             ->withQueryString();

@@ -252,7 +252,7 @@ class PeopleTest extends TestCase
         $this->actingAs($this->superAdmin())->post('/dashboard/teachers', [
             'name' => 'بلا دولة', 'gender' => 'male', 'phone' => '01777777777',
         ])->assertSessionHasErrors('country_id');
-        $this->assertSame(0, User::where('phone', '01777777777')->count());
+        $this->assertSame(0, User::where('phone', '1777777777')->count());
     }
 
     public function test_an_update_cannot_empty_the_teachers_country(): void
@@ -326,7 +326,7 @@ class PeopleTest extends TestCase
         $this->assertStringContainsString('no-store', $res->headers->get('Cache-Control'));
         $password = $this->shownPassword($res);
 
-        $teacher = User::where('phone', '01555555555')->firstOrFail();
+        $teacher = User::where('phone', '1555555555')->firstOrFail();
         $this->assertSame('active', $teacher->status->value);
         $this->assertTrue($teacher->hasRole('teacher'));
         $this->assertSame($a->id, $teacher->created_by);
@@ -354,7 +354,7 @@ class PeopleTest extends TestCase
             'name' => 'معلمة جديدة', 'gender' => 'female', 'country_id' => $this->egypt->id, 'phone' => '01666666666', 'responsible_admin_id' => $a->id,
         ])->assertOk();
 
-        $this->assertSame($a->id, User::where('phone', '01666666666')->firstOrFail()->currentAdmin()?->id);
+        $this->assertSame($a->id, User::where('phone', '1666666666')->firstOrFail()->currentAdmin()?->id);
     }
 
     public function test_a_taken_phone_is_refused_for_a_new_teacher(): void
@@ -372,7 +372,7 @@ class PeopleTest extends TestCase
         $res = $this->actingAs($a)->post('/dashboard/students', $this->studentForm())->assertOk();
         $password = $this->shownPassword($res);
 
-        $owner = User::where('phone', '01234567890')->whereNull('student_number')->firstOrFail();
+        $owner = User::where('phone', '1234567890')->whereNull('student_number')->firstOrFail();
         $this->assertSame('active', $owner->status->value);
         $this->assertTrue($owner->hasRole('student') && $owner->hasRole('guardian'));
         $this->assertSame($a->id, $owner->created_by);
@@ -415,7 +415,7 @@ class PeopleTest extends TestCase
         $data = $this->studentForm();
         unset($data['owner']['country_id']);
         $this->actingAs($sa)->post('/dashboard/students', $data)->assertSessionHasErrors('owner.country_id');
-        $this->assertSame(0, User::where('phone', '01234567890')->count());
+        $this->assertSame(0, User::where('phone', '1234567890')->count());
     }
 
     public function test_the_family_page_shows_a_notice_when_the_owner_has_no_country(): void
@@ -448,7 +448,7 @@ class PeopleTest extends TestCase
 
         // self only: no children
         $this->actingAs($sa)->post('/dashboard/students', $this->studentForm(['for' => 'self', 'owner' => ['phone' => '01299999999']]))->assertOk();
-        $solo = User::where('phone', '01299999999')->firstOrFail();
+        $solo = User::where('phone', '1299999999')->firstOrFail();
         $this->assertTrue($solo->hasRole('student') && ! $solo->hasRole('guardian'));
         $this->assertCount(0, $solo->children);
     }
@@ -461,7 +461,7 @@ class PeopleTest extends TestCase
 
         $res = $this->actingAs($sa)->post('/dashboard/admins', ['name' => 'أدمن جديد', 'country_id' => $this->egypt->id, 'phone' => '01777777777'])->assertOk();
         $password = $this->shownPassword($res);
-        $new = User::where('phone', '01777777777')->firstOrFail();
+        $new = User::where('phone', '1777777777')->firstOrFail();
         $this->assertTrue($new->hasRole('admin'));
         $this->assertTrue(Hash::check($password, $new->password));
         $this->assertStringNotContainsString($password, $this->auditJson());

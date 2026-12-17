@@ -62,7 +62,7 @@ class DashboardTest extends TestCase
             ->assertRedirect("/dashboard/applications/{$r->id}");
 
         $this->assertSame('approved', $r->fresh()->status->value);
-        $this->assertSame(0, User::where('phone', '01222222222')->where('status', '!=', 'active')->count());
+        $this->assertSame(0, User::where('phone', '1222222222')->where('status', '!=', 'active')->count());
         $this->assertDatabaseHas('audit_logs', ['action' => 'application.approved', 'actor_id' => $admin->id]);
     }
 

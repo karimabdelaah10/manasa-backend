@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Enums\HalaqaStatus;
 use App\Support\Zone;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -31,11 +32,25 @@ class HalaqaResource extends JsonResource
             'makeup_of_id' => $this->makeup_of_id,
             'rescheduled_from_id' => $this->rescheduled_from_id,
             'batch_id' => $this->batch_id,
+            'locked' => $this->isLocked(),
+            'can_report' => $this->canBeReportedBy($viewer),
             'reported' => $this->isReported(),
             'reported_at' => Zone::iso($this->reported_at),
             'approved' => $this->isApproved(),
             'approved_at' => Zone::iso($this->approved_at),
             'attendances' => AttendanceResource::collection($this->whenLoaded('attendances')),
         ];
+    }
+
+    /** the same rules the report action enforces: the council's own teacher, not locked, not approved, a reportable status, and its time has come */
+    private function canBeReportedBy($viewer): bool
+    {
+        return $viewer !== null
+            && $this->relationLoaded('council')
+            && (int) $this->council->teacher_id === (int) $viewer->id
+            && ! $this->isLocked()
+            && ! $this->isApproved()
+            && ! $this->scheduled_at->isFuture()
+            && in_array($this->status, [HalaqaStatus::Scheduled, HalaqaStatus::Held, HalaqaStatus::NotHeld], true);
     }
 }

@@ -42,7 +42,7 @@ class TeacherController extends Controller
         $council = Council::where('teacher_id', $request->user('api')->id)->findOrFail($councilId);
         $request->validate(['status' => ['nullable', 'string'], 'from' => ['nullable', 'date'], 'to' => ['nullable', 'date']]);
 
-        $halaqas = $council->halaqas()->with('attendances.student')
+        $halaqas = $council->halaqas()->with('council', 'attendances.student')
             ->when($request->query('status'), fn ($q, $s) => $q->where('status', $s))
             ->when($request->boolean('upcoming'), fn ($q) => $q->where('scheduled_at', '>=', now()->utc()->format('Y-m-d H:i:s')))
             ->when($request->query('from'), fn ($q, $d) => $q->where('scheduled_at', '>=', Carbon::parse($d)->utc()->format('Y-m-d H:i:s')))
@@ -62,8 +62,6 @@ class TeacherController extends Controller
                 'students' => $halaqa->council->students->map(fn ($s) => [
                     'id' => $s->id, 'name' => $s->name, 'last_stop' => HalaqaReport::lastStop($s, $halaqa),
                 ])->values(),
-                'can_report' => ! $halaqa->isApproved() && ! $halaqa->scheduled_at->isFuture()
-                    && in_array($halaqa->status, [HalaqaStatus::Scheduled, HalaqaStatus::Held, HalaqaStatus::NotHeld], true),
             ],
         ]);
     }

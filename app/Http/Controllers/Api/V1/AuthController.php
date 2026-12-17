@@ -13,6 +13,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
+use PHPOpenSourceSaver\JWTAuth\Exceptions\JWTException;
 
 class AuthController extends Controller
 {
@@ -31,7 +32,7 @@ class AuthController extends Controller
         ]);
 
         $phone = Phone::normalize($data['phone']);
-        $number = Phone::normalize($data['student_number'] ?? '') ?: null;
+        $number = Phone::digits($data['student_number'] ?? '') ?: null;
 
         $query = User::where('phone', $phone);
         $number ? $query->where('student_number', $number) : $query->whereNull('student_number');
@@ -54,12 +55,36 @@ class AuthController extends Controller
 
     public function me(): UserResource
     {
-        return new UserResource(auth('api')->user()->load('children'));
+        return new UserResource(auth('api')->user()->load('country', 'children.country'));
     }
 
+    /**
+     * Outside auth:api on purpose: an access token that has expired but is still inside JWT_REFRESH_TTL may be
+     * swapped for a new one. A token past that window, a logged-out one and a blacklisted one all fail with 401.
+     * The account check the other routes get from EnsureActiveAccount is done here, on the user the token names.
+     */
     public function refresh(): JsonResponse
     {
-        return $this->tokenResponse(auth('api')->refresh(), auth('api')->user());
+        $guard = auth('api');
+
+        try {
+            $token = $guard->refresh();
+            $user = $guard->setToken($token)->user();
+        } catch (JWTException) {
+            return response()->json(['message' => 'الجلسة انتهت. سجّل دخول من جديد.'], 401);
+        }
+
+        if (! $user) {
+            return response()->json(['message' => 'الجلسة انتهت. سجّل دخول من جديد.'], 401);
+        }
+
+        if ($refusal = $user->status->apiRefusal()) {
+            $guard->invalidate();   // the fresh token is of no use to a not-active account
+
+            return response()->json($refusal, 403);
+        }
+
+        return $this->tokenResponse($token, $user);
     }
 
     public function logout(): JsonResponse
@@ -75,7 +100,7 @@ class AuthController extends Controller
             'access_token' => $token,
             'token_type' => 'bearer',
             'expires_in' => auth('api')->factory()->getTTL() * 60,
-            'user' => new UserResource($user->load('children')),
+            'user' => new UserResource($user->load('country', 'children.country')),
         ]);
     }
 }

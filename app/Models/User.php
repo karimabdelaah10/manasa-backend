@@ -4,6 +4,8 @@ namespace App\Models;
 
 use App\Enums\Role;
 use App\Enums\UserStatus;
+use App\Support\Phone;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -37,6 +39,17 @@ class User extends Authenticatable implements JWTSubject
             'status' => UserStatus::class,
             'password' => 'hashed',
         ];
+    }
+
+    /* ---- phone: always stored as the national number without leading zeros (the country code is its own column) ---- */
+    protected function phone(): Attribute
+    {
+        return Attribute::set(fn ($value) => Phone::normalize($value));
+    }
+
+    protected function whatsapp(): Attribute
+    {
+        return Attribute::set(fn ($value) => Phone::normalize($value) ?: null);
     }
 
     /* ---- JWT ---- */

@@ -171,7 +171,7 @@ class CountriesTest extends TestCase
         $egypt = Country::where('iso2', 'EG')->firstOrFail();
 
         $this->postJson('/api/v1/applications/student', $this->studentBody(['country_id' => $egypt->id]))->assertCreated();
-        $this->assertSame($egypt->id, User::where('phone', '01222222229')->whereNull('student_number')->firstOrFail()->country_id);
+        $this->assertSame($egypt->id, User::where('phone', '1222222229')->whereNull('student_number')->firstOrFail()->country_id);
     }
 
     public function test_the_student_application_refuses_unknown_inactive_or_mismatched_countries(): void
@@ -183,7 +183,7 @@ class CountriesTest extends TestCase
 
         $egypt = Country::where('iso2', 'EG')->firstOrFail();
         $this->postJson('/api/v1/applications/student', $this->studentBody(['country_id' => $egypt->id, 'country_code' => '+966']))->assertJsonValidationErrors('owner.country_code');
-        $this->assertSame(0, User::where('phone', '01222222229')->count());
+        $this->assertSame(0, User::where('phone', '1222222229')->count());
     }
 
     public function test_the_teacher_application_needs_a_country(): void
@@ -192,7 +192,7 @@ class CountriesTest extends TestCase
 
         $this->post('/api/v1/applications/teacher', $this->teacherBody(), ['Accept' => 'application/json'])
             ->assertUnprocessable()->assertJsonValidationErrors('country_id');
-        $this->assertSame(0, User::where('phone', '01111111119')->count());
+        $this->assertSame(0, User::where('phone', '1111111119')->count());
     }
 
     public function test_the_teacher_application_takes_country_id_and_refuses_bad_ones(): void
@@ -206,6 +206,6 @@ class CountriesTest extends TestCase
         $this->post('/api/v1/applications/teacher', $this->teacherBody(['country_id' => $egypt->id, 'country_code' => '+966']), ['Accept' => 'application/json'])->assertJsonValidationErrors('country_code');
 
         $this->post('/api/v1/applications/teacher', $this->teacherBody(['country_id' => $egypt->id]), ['Accept' => 'application/json'])->assertCreated();
-        $this->assertSame($egypt->id, User::where('phone', '01111111119')->firstOrFail()->country_id);
+        $this->assertSame($egypt->id, User::where('phone', '1111111119')->firstOrFail()->country_id);
     }
 }

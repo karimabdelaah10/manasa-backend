@@ -9,6 +9,7 @@ use App\Models\AuditLog;
 use App\Models\Country;
 use App\Models\User;
 use App\Support\GeneratedPassword;
+use App\Support\Phone;
 use App\Support\UserSnapshot;
 use App\Support\Visibility;
 use Illuminate\Http\Request;
@@ -28,7 +29,7 @@ class StudentController extends Controller
         $families = Visibility::families($actor)
             ->with(['country', 'roles', 'children' => fn ($c) => $c->whereIn('users.id', clone $mine)->orderBy('users.id')])
             ->when($q !== '', fn ($w) => $w->where(fn ($x) => $x
-                ->where('users.name', 'like', "%$q%")->orWhere('users.phone', 'like', "%$q%")
+                ->where('users.name', 'like', "%$q%")->orWhere('users.phone', 'like', '%'.Phone::searchTerm($q).'%')
                 // a self-join: inside it the children's table is aliased, so use the relation's own qualified columns
                 ->orWhereHas('children', fn ($c) => $c->where(fn ($k) => $k
                     ->where($c->qualifyColumn('name'), 'like', "%$q%")

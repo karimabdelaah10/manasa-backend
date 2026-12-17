@@ -58,7 +58,7 @@ class ApplicationsAndLoginTest extends TestCase
 
         $this->assertMatchesRegularExpression('/^S-\d{5}$/', $res->json('reference'));
 
-        $owner = User::where('phone', '01234567890')->whereNull('student_number')->firstOrFail();
+        $owner = User::where('phone', '1234567890')->whereNull('student_number')->firstOrFail();
         $this->assertTrue($owner->hasRole('student') && $owner->hasRole('guardian'));
         $this->assertCount(2, $owner->children);
         $this->assertSame('pending', $owner->status->value);
@@ -111,7 +111,7 @@ class ApplicationsAndLoginTest extends TestCase
 
         $this->postJson('/api/v1/applications/student', $data)
             ->assertUnprocessable()->assertJsonValidationErrors('owner.country_id');
-        $this->assertSame(0, User::where('phone', '01234567890')->count());
+        $this->assertSame(0, User::where('phone', '1234567890')->count());
     }
 
     public function test_an_inactive_country_is_refused_for_the_student_application(): void
@@ -130,7 +130,7 @@ class ApplicationsAndLoginTest extends TestCase
     {
         $this->postJson('/api/v1/applications/student', $this->familyApplication())->assertCreated();
 
-        $owner = User::where('phone', '01234567890')->whereNull('student_number')->firstOrFail();
+        $owner = User::where('phone', '1234567890')->whereNull('student_number')->firstOrFail();
         $this->assertSame($this->egyptId(), $owner->country_id);
         $this->assertCount(2, $owner->children);
         foreach ($owner->children as $kid) {
