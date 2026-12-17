@@ -251,22 +251,25 @@ class HalaqasTest extends TestCase
         [$c, $b] = $this->setup2();
         $h = $this->halaqa($c, '2026-12-20 06:00:00', $b, 60);
 
-        $makeup = app(MarkTeacherAbsent::class)($h, $this->admin, Carbon::parse('2026-12-27 16:00:00', 'UTC'));
+        $makeup = app(MarkTeacherAbsent::class)($h, $this->admin);
 
-        $this->assertSame('teacher_absent', $h->fresh()->status->value);
+        $fresh = $h->fresh();
+        $this->assertSame('not_held', $fresh->status->value);
+        $this->assertSame('teacher', $fresh->not_held_reason->value);
+        $this->assertNotNull($fresh->reported_at);
         $this->assertSame(0, TeacherLedgerEntry::count());
         $this->assertSame(0, $b->fresh()->doneCount());
+        $this->assertSame(2, Halaqa::count(), 'the halaqa and one make-up, nothing else');
         $this->assertTrue($makeup->is_makeup);
-        $this->assertSame($h->id, $makeup->rescheduled_from_id);
+        $this->assertSame($h->id, $makeup->makeup_of_id);
         $this->assertSame($b->id, $makeup->batch_id);
         $this->assertSame(60, $makeup->duration_minutes);
         $this->assertSame('scheduled', $makeup->status->value);
-        $this->assertSame('2026-12-27 16:00:00', DB::table('halaqas')->where('id', $makeup->id)->value('scheduled_at'));
-        $this->assertSame('halaqa.teacher_absent', AuditLog::latest('id')->first()->action);
+        $this->assertTrue(AuditLog::where('action', 'halaqa.teacher_absent')->exists());
 
-        // it cannot be done twice, nor with a make-up in the past
+        // it cannot be done twice
         $this->expectException(ValidationException::class);
-        app(MarkTeacherAbsent::class)($h->fresh(), $this->admin, Carbon::parse('2026-12-28 16:00:00', 'UTC'));
+        app(MarkTeacherAbsent::class)($h->fresh(), $this->admin);
     }
 
     public function test_an_accepted_excuse_in_an_individual_council_postpones_the_halaqa_to_a_new_date_with_no_deduction(): void
@@ -575,7 +578,7 @@ class HalaqasTest extends TestCase
         $this->assertSame(3, TeacherLedgerEntry::count());
     }
 
-    public function test_the_admin_marks_a_teacher_absent_from_the_dashboard_in_his_own_zone(): void
+    public function test_the_admin_marks_a_teacher_absent_from_the_dashboard_and_picks_the_makeup_in_the_teachers_zone(): void
     {
         [$c, $b] = $this->setup2();
         $h = $this->halaqa($c, '2026-12-20 06:00:00', $b);
@@ -584,7 +587,8 @@ class HalaqasTest extends TestCase
         $this->actingAs($this->admin)->post("/dashboard/halaqas/{$h->id}/teacher-absent", ['makeup_at' => '2026-12-27T18:00'])->assertRedirect();
 
         $makeup = Halaqa::where('is_makeup', true)->firstOrFail();
-        $this->assertSame('2026-12-27 16:00:00', DB::table('halaqas')->where('id', $makeup->id)->value('scheduled_at'), '18:00 Cairo is 16:00 UTC');
+        $this->assertSame('2026-12-27 16:00:00', DB::table('halaqas')->where('id', $makeup->id)->value('scheduled_at'), '18:00 Cairo (the teacher) is 16:00 UTC');
+        $this->assertSame('not_held', $h->fresh()->status->value);
     }
 
     public function test_the_admin_decides_a_request_from_the_dashboard(): void

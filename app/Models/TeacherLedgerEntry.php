@@ -12,7 +12,7 @@ class TeacherLedgerEntry extends Model
     protected $table = 'teacher_ledger';
 
     protected $fillable = [
-        'teacher_id', 'type', 'amount', 'minutes', 'state', 'halaqa_id', 'reason',
+        'teacher_id', 'type', 'amount', 'currency', 'minutes', 'state', 'settlement_id', 'halaqa_id', 'reason',
         'created_by', 'settled_at', 'paid_at',
     ];
 
@@ -22,6 +22,7 @@ class TeacherLedgerEntry extends Model
             'type' => LedgerType::class,
             'state' => LedgerState::class,
             'amount' => 'decimal:2',
+            'minutes' => 'decimal:2',
             'settled_at' => 'datetime',
             'paid_at' => 'datetime',
         ];
@@ -35,5 +36,15 @@ class TeacherLedgerEntry extends Model
     public function halaqa(): BelongsTo
     {
         return $this->belongsTo(Halaqa::class);
+    }
+
+    public function settlement(): BelongsTo
+    {
+        return $this->belongsTo(TeacherSettlement::class, 'settlement_id');
+    }
+
+    public function creator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'created_by');
     }
 }

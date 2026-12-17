@@ -34,6 +34,7 @@ Route::prefix('v1')->group(function () {
                 Route::get('councils/{councilId}/halaqas', [TeacherController::class, 'halaqas'])->whereNumber('councilId');
                 Route::get('halaqas/{halaqaId}', [TeacherController::class, 'halaqa'])->whereNumber('halaqaId');
                 Route::post('halaqas/{halaqaId}/report', [TeacherController::class, 'report'])->whereNumber('halaqaId');
+                Route::get('earnings', [TeacherController::class, 'earnings']);
                 Route::get('postponement-requests', [TeacherController::class, 'postponementRequests']);
                 Route::post('postponement-requests/{requestId}/accept', [TeacherController::class, 'accept'])->whereNumber('requestId');
                 Route::post('postponement-requests/{requestId}/reject', [TeacherController::class, 'reject'])->whereNumber('requestId');

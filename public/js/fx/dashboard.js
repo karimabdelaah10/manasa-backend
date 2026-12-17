@@ -32,7 +32,7 @@
     var tl = gsap.timeline({ delay: .15, defaults: { ease: 'power3.out' } });
     groups.forEach(function (sel, i) {
       /* on phones the decision card is a bottom sheet: its own transform must not be touched */
-      var els = Array.prototype.filter.call(document.querySelectorAll(sel), function (el) { return !(phone.matches && (el.classList.contains('decision') || el.classList.contains('cred-sheet'))); });
+      var els = Array.prototype.filter.call(document.querySelectorAll(sel), function (el) { return !(phone.matches && (el.classList.contains('decision') || el.classList.contains('cred-sheet') || el.classList.contains('acct-sheet'))); });
       if (!els.length) return;
       tl.from(els, { y: 16, autoAlpha: 0, duration: .55, stagger: Math.min(.06, .5 / els.length), clearProps: 'transform,opacity,visibility' }, i ? '<0.08' : 0);
     });
@@ -156,6 +156,49 @@
         if (dy > 90) close(); else card.style.removeProperty('--drag');
       };
       h.addEventListener('pointerup', end); h.addEventListener('pointercancel', end);
+    });
+  }
+
+  /* ---------- teacher accounts (brief 099): several bottom sheets on one page (settle, adjustment, payout) ----------
+     desktop: the .acct-sheet cards are plain cards on the page. phones: they are bottom sheets opened by [data-sheet-open="id"] */
+  function acctSheets() {
+    var sheets = document.querySelectorAll('.acct-sheet'), scrim = document.querySelector('[data-sheet-scrim]');
+    if (!sheets.length || !scrim) return;
+    var current = null;
+    function open(card) {
+      if (!phone.matches || !card) return;
+      if (current) close();
+      current = card;
+      card.classList.add('is-open'); scrim.classList.add('is-on'); document.body.classList.add('decision-open');
+      card.setAttribute('role', 'dialog'); card.setAttribute('aria-modal', 'true'); root.style.overflow = 'hidden'; haptic(10);
+    }
+    function close() {
+      if (!current) return;
+      current.classList.remove('is-open', 'is-dragging'); current.style.removeProperty('--drag');
+      current.removeAttribute('role'); current.removeAttribute('aria-modal');
+      current = null; scrim.classList.remove('is-on'); document.body.classList.remove('decision-open'); root.style.overflow = '';
+    }
+    document.querySelectorAll('[data-sheet-open]').forEach(function (b) {
+      b.addEventListener('click', function () { open(document.getElementById(b.dataset.sheetOpen)); });
+    });
+    scrim.addEventListener('click', close);
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
+    phone.addEventListener('change', function () { if (!phone.matches) close(); });
+    sheets.forEach(function (card) {
+      var x = card.querySelector('[data-sheet-close]');
+      if (x) x.addEventListener('click', close);
+      if (card.hasAttribute('data-open-on-load')) open(card);      /* a refused form reloads the page: show the sheet with its error */
+      var y0 = null, dy = 0;
+      [card.querySelector('.sheet-grab'), card.querySelector('.card-head')].forEach(function (h) {
+        if (!h) return;
+        h.addEventListener('pointerdown', function (e) {
+          if (!phone.matches || e.target.closest('button')) return;
+          y0 = e.clientY; dy = 0; card.classList.add('is-dragging'); h.setPointerCapture(e.pointerId);
+        });
+        h.addEventListener('pointermove', function (e) { if (y0 === null) return; dy = Math.max(0, e.clientY - y0); card.style.setProperty('--drag', dy + 'px'); });
+        var end = function () { if (y0 === null) return; y0 = null; card.classList.remove('is-dragging'); if (dy > 90) close(); else card.style.removeProperty('--drag'); };
+        h.addEventListener('pointerup', end); h.addEventListener('pointercancel', end);
+      });
     });
   }
 
@@ -341,6 +384,7 @@
     credentials();
     moreMenu();
     decisionSheet();
+    acctSheets();
     cardLayers();
     M.Waves && M.Waves.init();
     M.Symbols && M.Symbols.init();

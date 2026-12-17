@@ -24,6 +24,7 @@ class ChangeNotHeldReason
         return DB::transaction(function () use ($halaqa, $by, $reason) {
             $halaqa = Halaqa::with('council.teacher.country')->whereKey($halaqa->id)->lockForUpdate()->firstOrFail();
 
+            $halaqa->assertNotLocked('not_held_reason');
             if ($halaqa->status !== HalaqaStatus::NotHeld) {
                 throw ValidationException::withMessages(['not_held_reason' => 'السبب بيتغير في الحلقات اللي ماتعملتش بس.']);
             }

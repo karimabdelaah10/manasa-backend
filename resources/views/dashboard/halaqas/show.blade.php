@@ -32,6 +32,14 @@
   </dl>
 </section>
 
+@if(\App\Http\Controllers\Dashboard\HalaqaController::canMoveMakeup($halaqa))
+  <section class="card">
+    <div class="card-head"><h2>حلقة التعويض</h2></div>
+    <p class="muted small">{{ $notHeld && ! $makeup ? 'مفيش حلقة تعويض لإن مكانها كان هيبقى بعد نهاية المجلس. تقدر تحدد ميعاد بنفسك لحد تاريخ النهاية.' : 'تقدر تنقل حلقة التعويض لميعاد تاني طول ما هي لسه متجدولة وماتسجلتش.' }}</p>
+    <div class="form-actions"><a class="btn gold" href="{{ route('dashboard.halaqas.makeup', $halaqa->is_makeup || ! $makeup ? $halaqa : $makeup) }}">غيّر ميعاد التعويض</a></div>
+  </section>
+@endif
+
 @if($notHeld)
   <section class="card">
     <div class="card-head"><h2>تغيير السبب</h2></div>

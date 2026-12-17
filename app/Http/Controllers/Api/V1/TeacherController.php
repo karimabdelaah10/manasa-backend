@@ -15,7 +15,9 @@ use App\Http\Resources\PostponementRequestResource;
 use App\Models\Council;
 use App\Models\Halaqa;
 use App\Models\PostponementRequest;
+use App\Models\TeacherSettlement;
 use App\Support\HalaqaReport;
+use App\Support\TeacherAccount;
 use App\Support\Zone;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -96,6 +98,52 @@ class TeacherController extends Controller
     public function reject(DecidePostponementRequest $request, int $requestId, DecidePostponement $decide): PostponementRequestResource
     {
         return $this->decide($request, $requestId, $decide, false);
+    }
+
+    /**
+     * The teacher's own money: the current account, what is due (settled, not yet paid), the last paid settlements and the
+     * current entries (paginated, ?page=). Datetimes are UTC ISO with «Z»; amounts are numbers in the account's currency.
+     */
+    public function earnings(Request $request): JsonResponse
+    {
+        $teacher = $request->user('api')->loadMissing('country');
+        $summary = TeacherAccount::summary($teacher);
+        $settlement = fn ($s) => [
+            'id' => $s->id,
+            'amount' => (float) $s->amount,
+            'currency' => $s->currency,
+            'entries_count' => $s->entries_count,
+            'minutes' => (float) $s->minutes,
+            'hours' => $s->hours(),
+            'settled_at' => Zone::iso($s->settled_at),
+            'paid_at' => Zone::iso($s->paid_at),
+            'payment_method' => $s->payment_method,
+            'payment_reference' => $s->payment_reference,
+        ];
+
+        $entries = TeacherAccount::current($teacher)->with('halaqa.council')->orderByDesc('id')->paginate(30);
+
+        return response()->json(['data' => [
+            'currency' => TeacherAccount::currency($teacher, $summary),
+            'current_balance' => $summary['balance'],
+            'current_minutes' => $summary['minutes'],
+            'current_hours' => $summary['hours'],
+            'due_settlements' => TeacherAccount::due($teacher)->orderBy('id')->get()->map($settlement)->values(),
+            'recent_paid_settlements' => TeacherSettlement::where('teacher_id', $teacher->id)->whereNotNull('paid_at')->orderByDesc('paid_at')->limit(10)->get()->map($settlement)->values(),
+            'entries' => $entries->getCollection()->map(fn ($e) => [
+                'id' => $e->id,
+                'type' => $e->type->value,
+                'amount' => (float) $e->amount,
+                'currency' => $e->currency,
+                'minutes' => $e->minutes !== null ? (float) $e->minutes : null,
+                'reason' => $e->reason,
+                'halaqa_id' => $e->halaqa_id,
+                'council_name' => $e->halaqa?->council?->displayName(),
+                'halaqa_scheduled_at' => Zone::iso($e->halaqa?->scheduled_at),
+                'created_at' => Zone::iso($e->created_at),
+            ])->values(),
+            'entries_meta' => ['current_page' => $entries->currentPage(), 'last_page' => $entries->lastPage(), 'per_page' => $entries->perPage(), 'total' => $entries->total()],
+        ]]);
     }
 
     private function decide(DecidePostponementRequest $request, int $requestId, DecidePostponement $decide, bool $accept): PostponementRequestResource

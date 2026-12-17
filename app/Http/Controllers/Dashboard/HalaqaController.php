@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Dashboard;
 use App\Actions\Halaqas\ApproveHalaqa;
 use App\Actions\Halaqas\ChangeNotHeldReason;
 use App\Actions\Halaqas\MarkTeacherAbsent;
+use App\Actions\Halaqas\MoveMakeupHalaqa;
 use App\Actions\Halaqas\RecordHalaqaByAdmin;
 use App\Actions\Halaqas\ReportHalaqa;
 use App\Enums\HalaqaStatus;
@@ -147,18 +148,55 @@ class HalaqaController extends Controller
         Gate::authorize('manage', $halaqa);
         abort_unless($halaqa->status === HalaqaStatus::Scheduled && ! $halaqa->isReported(), 403);
 
-        return view('dashboard.halaqas.teacher-absent', ['halaqa' => $halaqa->load('council.teacher'), 'viewer' => $request->user()]);
+        return view('dashboard.halaqas.teacher-absent', ['halaqa' => $halaqa->load('council.teacher.country'), 'viewer' => $request->user()]);
     }
 
     public function teacherAbsent(Request $request, Halaqa $halaqa, MarkTeacherAbsent $mark): RedirectResponse
     {
         Gate::authorize('manage', $halaqa);
+        $data = $request->validate(['makeup_at' => ['nullable', 'date_format:Y-m-d\TH:i']], [], ['makeup_at' => 'موعد التعويض']);
+        $halaqa->load('council.teacher.country');
+
+        // typed in the teacher's zone (empty: the make-up stays at the end of the batch)
+        $at = ! empty($data['makeup_at']) ? Carbon::parse($data['makeup_at'], Zone::of($halaqa->council->teacher))->utc() : null;
+        $makeup = $mark($halaqa, $request->user(), $at);
+
+        return redirect()->route('dashboard.halaqas.index', ['tab' => 'review'])
+            ->with('status', $makeup ? 'اتسجل غياب المعلم وحلقة التعويض متجدولة.' : 'اتسجل غياب المعلم. حلقة التعويض هتقع بعد تاريخ نهاية المجلس: حدد ميعادها بنفسك من صفحة الحلقة.');
+    }
+
+    /** «غيّر ميعاد التعويض»: the make-up itself, or the not-held halaqa whose make-up was blocked */
+    public function makeupForm(Request $request, Halaqa $halaqa): View
+    {
+        Gate::authorize('manage', $halaqa);
+        $halaqa->load('council.teacher.country', 'makeup', 'makeupOf');
+        abort_unless(self::canMoveMakeup($halaqa), 403);
+
+        return view('dashboard.halaqas.makeup', ['halaqa' => $halaqa, 'viewer' => $request->user()]);
+    }
+
+    public function moveMakeup(Request $request, Halaqa $halaqa, MoveMakeupHalaqa $move): RedirectResponse
+    {
+        Gate::authorize('manage', $halaqa);
         $data = $request->validate(['makeup_at' => ['required', 'date_format:Y-m-d\TH:i']], [], ['makeup_at' => 'موعد التعويض']);
+        $halaqa->load('council.teacher.country');
 
-        // typed in the admin's own zone
-        $mark($halaqa, $request->user(), Carbon::parse($data['makeup_at'], Zone::of($request->user()))->utc());
+        $move($halaqa, $request->user(), Carbon::parse($data['makeup_at'], Zone::of($halaqa->council->teacher))->utc());
 
-        return redirect()->route('dashboard.halaqas.index', ['tab' => 'unreported'])->with('status', 'اتسجل غياب المعلم واتحدد موعد تعويض.');
+        return redirect()->route('dashboard.halaqas.show', $halaqa)->with('status', 'اتغيّر ميعاد حلقة التعويض.');
+    }
+
+    /** a scheduled, unreported make-up; or a not-held halaqa (reason teacher / academy) with no make-up yet or a still-open one */
+    public static function canMoveMakeup(Halaqa $halaqa): bool
+    {
+        if ($halaqa->is_makeup) {
+            return $halaqa->status === HalaqaStatus::Scheduled && ! $halaqa->isReported();
+        }
+        if ($halaqa->status !== HalaqaStatus::NotHeld || ! $halaqa->not_held_reason?->givesMakeup()) {
+            return false;
+        }
+
+        return ! $halaqa->makeup || ($halaqa->makeup->status === HalaqaStatus::Scheduled && ! $halaqa->makeup->isReported());
     }
 
     private function review($visible)

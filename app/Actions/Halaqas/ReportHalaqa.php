@@ -98,6 +98,7 @@ class ReportHalaqa
 
     private function guard(Halaqa $halaqa): void
     {
+        $halaqa->assertNotLocked();
         if ($halaqa->isApproved()) {
             throw ValidationException::withMessages(['halaqa' => 'الحلقة دي اتعتمدت ومينفعش تتعدل.']);
         }

@@ -7,6 +7,8 @@ use App\Actions\Halaqas\ApproveHalaqa;
 use App\Actions\Halaqas\AutoApproveReported;
 use App\Actions\Halaqas\ChangeNotHeldReason;
 use App\Actions\Halaqas\DecidePostponement;
+use App\Actions\Halaqas\MarkTeacherAbsent;
+use App\Actions\Halaqas\MoveMakeupHalaqa;
 use App\Actions\Halaqas\ReportHalaqa;
 use App\Actions\Halaqas\RequestPostponement;
 use App\Enums\BatchStatus;
@@ -273,6 +275,155 @@ class NotHeldReasonTest extends TestCase
         $this->assertNotNull(Attendance::where('halaqa_id', $h->id)->where('student_id', $s1->id)->value('approved_at'));
         $this->assertTrue($h->fresh()->isFullyApproved());
         $this->assertSame(1, TeacherLedgerEntry::count());
+    }
+
+    /* ---------- brief 099: the admin chooses the make-up date ---------- */
+
+    public function test_a_blocked_makeup_alert_goes_to_the_super_admins_when_the_teacher_has_no_responsible_admin(): void
+    {
+        $lonely = $this->teacher(null, 'معلم من غير أدمن');
+        $council = $this->council($lonely, [$this->student('ط')]);
+        $council->update(['ends_at' => '2027-01-15']);
+        $batch = $council->batches()->create(['sessions_count' => 4, 'status' => BatchStatus::Pending]);
+        app(ConfirmBatch::class)($batch, $this->super);
+        $first = $council->halaqas()->orderBy('scheduled_at')->first();
+
+        $this->notHeld($first, 'teacher', $lonely);
+
+        $this->assertSame($this->super->id, Alert::where('type', Alert::MAKEUP_BLOCKED)->sole()->user_id);
+    }
+
+    public function test_the_teacher_absent_screen_marks_not_held_with_reason_teacher_and_moves_the_makeup_to_the_chosen_time(): void
+    {
+        [, $b, , $hs] = $this->world();
+
+        $makeup = app(MarkTeacherAbsent::class)($hs[0], $this->admin, Carbon::parse('2026-12-30 14:00:00', 'UTC'));
+
+        $this->assertSame(HalaqaStatus::NotHeld, $hs[0]->fresh()->status);
+        $this->assertSame(NotHeldReason::Teacher, $hs[0]->fresh()->not_held_reason);
+        $this->assertSame(5, Halaqa::count(), 'four halaqas and one make-up: no second halaqa is made');
+        $this->assertSame($hs[0]->id, $makeup->makeup_of_id);
+        $this->assertSame('2026-12-30 14:00:00', $this->stored($makeup));
+        $this->assertSame(0, $b->fresh()->doneCount());
+
+        $log = AuditLog::where('action', 'halaqa.makeup_moved')->sole();
+        $this->assertSame($makeup->id, $log->subject_id);
+        $this->assertSame('2027-01-16T16:00:00Z', $log->before['scheduled_at']);
+        $this->assertSame('2026-12-30T14:00:00Z', $log->after['scheduled_at']);
+        $this->assertSame($this->admin->id, $log->actor_id);
+    }
+
+    public function test_the_makeup_can_move_only_while_scheduled_and_not_reported_and_only_to_the_future(): void
+    {
+        [, , $kids, $hs] = $this->world();
+        $this->notHeld($hs[0], 'teacher');
+        $makeup = Halaqa::where('makeup_of_id', $hs[0]->id)->sole();
+        $move = app(MoveMakeupHalaqa::class);
+
+        // in the past (or now)
+        try {
+            $move($makeup, $this->admin, Carbon::parse('2026-12-20 09:00:00', 'UTC'));
+            $this->fail('must be in the future');
+        } catch (ValidationException $e) {
+            $this->assertArrayHasKey('makeup_at', $e->errors());
+        }
+        $this->assertSame('2027-01-16 16:00:00', $this->stored($makeup));
+
+        // the original halaqa can be given too: its make-up moves
+        $move($hs[0]->fresh(), $this->admin, Carbon::parse('2026-12-29 10:00:00', 'UTC'));
+        $this->assertSame('2026-12-29 10:00:00', $this->stored($makeup));
+
+        // once the make-up is reported it is frozen
+        Carbon::setTestNow(Carbon::parse('2026-12-29 12:00:00', 'UTC'));
+        app(ReportHalaqa::class)($makeup, $this->teacher, true, collect($kids)->map(fn ($k) => ['student_id' => $k->id, 'status' => 'present'])->all());
+        try {
+            $move($makeup->fresh(), $this->admin, Carbon::parse('2027-01-05 10:00:00', 'UTC'));
+            $this->fail('the make-up was reported');
+        } catch (ValidationException $e) {
+            $this->assertStringContainsString('اتسجلت', $e->errors()['makeup_at'][0]);
+        }
+        $this->assertSame(1, AuditLog::where('action', 'halaqa.makeup_moved')->count());
+    }
+
+    public function test_the_makeup_cannot_move_after_the_council_end_date_but_the_end_day_itself_is_allowed(): void
+    {
+        [, , , $hs] = $this->world('group', 2, '2027-01-20');
+        $this->notHeld($hs[0], 'teacher');
+        $makeup = Halaqa::where('makeup_of_id', $hs[0]->id)->sole();
+
+        try {
+            app(MoveMakeupHalaqa::class)($makeup, $this->admin, Carbon::parse('2027-01-21 10:00:00', 'UTC'));
+            $this->fail('after the council end');
+        } catch (ValidationException $e) {
+            $this->assertStringContainsString('نهاية المجلس', $e->errors()['makeup_at'][0]);
+        }
+
+        // the day is the teacher's (Cairo): 22:30 UTC on the 20th is already the 21st there (refused), 21:30 UTC is 23:30 on the 20th (allowed)
+        try {
+            app(MoveMakeupHalaqa::class)($makeup, $this->admin, Carbon::parse('2027-01-20 22:30:00', 'UTC'));
+            $this->fail('already the 21st in Cairo');
+        } catch (ValidationException) {
+        }
+        app(MoveMakeupHalaqa::class)($makeup, $this->admin, Carbon::parse('2027-01-20 21:30:00', 'UTC'));
+        $this->assertSame('2027-01-20 21:30:00', $this->stored($makeup));
+    }
+
+    public function test_a_blocked_makeup_can_be_given_a_date_by_the_admin_up_to_the_end_date_only(): void
+    {
+        [$c, , , $hs] = $this->world('group', 2, '2027-01-15');
+        $this->notHeld($hs[0], 'teacher');
+        $this->assertSame(0, Halaqa::where('is_makeup', true)->count());
+        $this->assertNull(Alert::where('type', Alert::MAKEUP_BLOCKED)->value('resolved_at'));
+        $move = app(MoveMakeupHalaqa::class);
+
+        try {
+            $move($hs[0]->fresh(), $this->admin, Carbon::parse('2027-01-16 16:00:00', 'UTC'));
+            $this->fail('after the council end');
+        } catch (ValidationException $e) {
+            $this->assertStringContainsString('بعد تاريخ نهاية المجلس', $e->errors()['makeup_at'][0]);
+        }
+        $this->assertSame(0, Halaqa::where('is_makeup', true)->count());
+
+        $makeup = $move($hs[0]->fresh(), $this->admin, Carbon::parse('2027-01-15 10:00:00', 'UTC'));
+
+        $this->assertTrue($makeup->is_makeup);
+        $this->assertSame($hs[0]->id, $makeup->makeup_of_id);
+        $this->assertSame('2027-01-15 10:00:00', $this->stored($makeup));
+        $this->assertNotNull(Alert::where('type', Alert::MAKEUP_BLOCKED)->value('resolved_at'));
+        $this->assertTrue(AuditLog::where('action', 'halaqa.makeup_created')->exists());
+    }
+
+    public function test_the_halaqa_page_offers_the_move_action_for_a_makeup_and_the_admin_moves_it_in_the_teachers_zone(): void
+    {
+        [, , , $hs] = $this->world();
+        $this->notHeld($hs[0], 'teacher');
+        $makeup = Halaqa::where('makeup_of_id', $hs[0]->id)->sole();
+        $page = "/dashboard/halaqas/{$makeup->id}";
+
+        $this->actingAs($this->admin)->get($page)->assertOk()->assertSee('غيّر ميعاد التعويض')->assertSee(route('dashboard.halaqas.makeup', $makeup), false);
+        $this->actingAs($this->admin)->get("$page/makeup")->assertOk()->assertSee('بتوقيت المعلم');
+        $this->actingAs($this->admin)->post("$page/makeup", ['makeup_at' => '2026-12-31T20:00'])->assertRedirect($page);
+
+        $this->assertSame('2026-12-31 18:00:00', $this->stored($makeup), '20:00 Cairo is 18:00 UTC');
+        $this->actingAs($this->admin)->post("$page/makeup", ['makeup_at' => '2026-12-01T20:00'])->assertSessionHasErrors('makeup_at');
+
+        // another admin does not see it; a regular scheduled halaqa has no such action
+        $this->actingAs($this->admin('أدمن تاني'))->post("$page/makeup", ['makeup_at' => '2026-12-31T21:00'])->assertNotFound();
+        $this->actingAs($this->admin)->get("/dashboard/halaqas/{$hs[1]->id}")->assertOk()->assertDontSee('غيّر ميعاد التعويض');
+        $this->actingAs($this->admin)->get("/dashboard/halaqas/{$hs[1]->id}/makeup")->assertForbidden();
+
+        // a blocked make-up: the not-held halaqa's own page has the action
+        $this->actingAs($this->admin)->get("/dashboard/halaqas/{$hs[0]->id}")->assertOk()->assertSee('غيّر ميعاد التعويض');
+    }
+
+    public function test_the_teacher_absent_dashboard_form_accepts_an_empty_date_and_keeps_the_default_makeup(): void
+    {
+        [, , , $hs] = $this->world();
+
+        $this->actingAs($this->admin)->post("/dashboard/halaqas/{$hs[0]->id}/teacher-absent", ['makeup_at' => ''])->assertRedirect();
+
+        $this->assertSame(NotHeldReason::Teacher, $hs[0]->fresh()->not_held_reason);
+        $this->assertSame('2027-01-16 16:00:00', $this->stored(Halaqa::where('makeup_of_id', $hs[0]->id)->sole()));
     }
 
     public function test_in_an_individual_council_a_pending_request_blocks_the_only_student_so_nothing_is_approved_or_paid(): void

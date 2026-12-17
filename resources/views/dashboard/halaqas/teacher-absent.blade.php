@@ -12,9 +12,9 @@
       <dt>الحلقة</dt><dd class="num">{{ \App\Support\Zone::show($halaqa->scheduled_at, $viewer) }}</dd>
       <dt>المدة</dt><dd class="num">{{ $halaqa->duration_minutes }} دقيقة</dd>
     </dl>
-    <p class="muted small">الحلقة دي مش هتتحسب للمعلم ولا هتتخصم من الدفعة، وهتتجدول حلقة تعويضية بنفس المدة.</p>
-    <label class="field"><span>موعد حلقة التعويض <small class="muted">بتوقيتك ({{ \App\Support\Zone::of($viewer) }})</small></span>
-      <input type="datetime-local" name="makeup_at" value="{{ old('makeup_at') }}" required dir="ltr">
+    <p class="muted small">الحلقة دي هتتسجل «ماتعملتش» بسبب المعلم: مش هتتحسب للمعلم ولا هتتخصم من الدفعة، وهتتجدول حلقة تعويضية بنفس المدة في آخر الدفعة. لو عايز ميعاد تاني اكتبه تحت.</p>
+    <label class="field"><span>ميعاد حلقة التعويض <small class="muted">اختياري · بتوقيت المعلم ({{ \App\Support\Zone::of($halaqa->council->teacher) }})</small></span>
+      <input type="datetime-local" name="makeup_at" value="{{ old('makeup_at') }}" dir="ltr">
       @error('makeup_at')<small class="field-err">{{ $message }}</small>@enderror</label>
   </section>
   <div class="form-actions">

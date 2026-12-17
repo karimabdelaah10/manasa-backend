@@ -32,8 +32,15 @@ class ApproveHalaqa
     public function __invoke(Halaqa $halaqa, ?User $by = null): bool
     {
         return DB::transaction(function () use ($halaqa, $by) {
-            $halaqa = Halaqa::with('council.teacher')->whereKey($halaqa->id)->lockForUpdate()->firstOrFail();
+            $halaqa = Halaqa::with('council.teacher.country')->whereKey($halaqa->id)->lockForUpdate()->firstOrFail();
 
+            if ($halaqa->isLocked()) {
+                if ($by) {
+                    $halaqa->assertNotLocked();      // its pay is inside a settlement: refuse with the clear message
+                }
+
+                return false;
+            }
             if ($halaqa->isFullyApproved()) {
                 return false;      // idempotent: a second run (or a second click) changes nothing
             }
@@ -113,6 +120,7 @@ class ApproveHalaqa
             'teacher_id' => $teacher->id,
             'type' => LedgerType::Halaqa,
             'amount' => round($halaqa->duration_minutes / 60 * (float) $teacher->hourly_rate, 2),
+            'currency' => $teacher->country?->currency_code,      // the teacher's country at this moment
             'minutes' => $halaqa->duration_minutes,
             'state' => LedgerState::Current,
             'halaqa_id' => $halaqa->id,

@@ -12,6 +12,8 @@ use App\Http\Controllers\Dashboard\PostponementController;
 use App\Models\Alert;
 use App\Models\Halaqa;
 use App\Models\PostponementRequest;
+use App\Models\TeacherSettlement;
+use App\Http\Controllers\Dashboard\TeacherAccountController;
 use App\Http\Controllers\Dashboard\CountryController;
 use App\Http\Controllers\Dashboard\HomeController;
 use App\Http\Controllers\Dashboard\StudentController;
@@ -35,7 +37,9 @@ Route::bind('council', fn ($id) => Visibility::councils(request()->user())->find
 Route::bind('halaqa', fn ($id) => Halaqa::whereIn('council_id', Visibility::councils(request()->user())->select('councils.id'))->findOrFail($id));
 Route::bind('postponement', fn ($id) => PostponementRequest::whereHas('halaqa', fn ($h) => $h->whereIn('council_id', Visibility::councils(request()->user())->select('councils.id')))->findOrFail($id));
 Route::bind('alert', fn ($id) => Alert::where('user_id', request()->user()->id)->findOrFail($id));
-Route::bind('admin', fn ($id) => User::role(Role::Admin->value)->findOrFail($id));
+// settlements: only those of teachers the user may see (anything else is a 404)
+Route::bind('settlement', fn ($id) => TeacherSettlement::whereIn('teacher_id', Visibility::teachers(request()->user())->select('users.id'))->findOrFail($id));
+Route::bind('admin',fn ($id) => User::role(Role::Admin->value)->findOrFail($id));
 Route::bind('account', function ($id) {
     $user = User::findOrFail($id);
     abort_unless(Visibility::canSee(request()->user(), $user), 404);
@@ -72,6 +76,14 @@ Route::prefix('dashboard')->name('dashboard.')->group(function () {
             Route::put('{teacher}', [TeacherController::class, 'update'])->name('update');
         });
 
+        Route::prefix('teacher-accounts')->name('teacher-accounts.')->group(function () {
+            Route::get('/', [TeacherAccountController::class, 'index'])->name('index');
+            Route::post('settlements/{settlement}/payout', [TeacherAccountController::class, 'payout'])->name('payout');
+            Route::get('{teacher}', [TeacherAccountController::class, 'show'])->name('show');
+            Route::post('{teacher}/settle', [TeacherAccountController::class, 'settle'])->name('settle');
+            Route::post('{teacher}/adjust', [TeacherAccountController::class, 'adjust'])->name('adjust');
+        });
+
         Route::prefix('students')->name('students.')->group(function () {
             Route::get('/', [StudentController::class, 'index'])->name('index');
             Route::get('create', [StudentController::class, 'create'])->name('create');
@@ -100,6 +112,8 @@ Route::prefix('dashboard')->name('dashboard.')->group(function () {
             Route::post('{halaqa}/record', [HalaqaController::class, 'storeRecord'])->name('record.store');
             Route::get('{halaqa}/teacher-absent', [HalaqaController::class, 'teacherAbsentForm'])->name('teacher-absent');
             Route::post('{halaqa}/teacher-absent', [HalaqaController::class, 'teacherAbsent'])->name('teacher-absent.store');
+            Route::get('{halaqa}/makeup', [HalaqaController::class, 'makeupForm'])->name('makeup');
+            Route::post('{halaqa}/makeup', [HalaqaController::class, 'moveMakeup'])->name('makeup.move');
         });
         Route::post('postponements/{postponement}/decide', [PostponementController::class, 'decide'])->name('postponements.decide');
         Route::post('alerts/{alert}/read', [AlertController::class, 'read'])->name('alerts.read');

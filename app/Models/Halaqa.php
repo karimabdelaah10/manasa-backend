@@ -89,6 +89,20 @@ class Halaqa extends Model
             ->where(fn ($w) => $w->whereNull('approved_at')->orWhereHas('attendances', fn ($a) => $a->whereNull('approved_at')));
     }
 
+    /** its pay entry is inside a settlement (brief 099): nothing that changes pay may touch it, corrections are adjustments */
+    public function isLocked(): bool
+    {
+        return (bool) $this->locked;
+    }
+
+    /** @throws \Illuminate\Validation\ValidationException */
+    public function assertNotLocked(string $key = 'halaqa'): void
+    {
+        if ($this->isLocked()) {
+            throw \Illuminate\Validation\ValidationException::withMessages([$key => 'أجر الحلقة دي اتعتمد في حساب المعلم ومينفعش تتغير. لو في تصحيح اعمل تسوية من حسابات المعلمين.']);
+        }
+    }
+
     /** the teacher's report was saved (held or not held) */
     public function isReported(): bool
     {

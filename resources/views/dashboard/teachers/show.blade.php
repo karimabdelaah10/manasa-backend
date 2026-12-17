@@ -17,6 +17,7 @@
         <dt>الدولة</dt><dd>{{ $teacher->country?->name_ar ?? 'لسه متحددتش' }}</dd>
         <dt>سعر الساعة</dt><dd>{{ $teacher->formattedRate() }}</dd>
         <dt>الأدمن المسؤول</dt><dd>{{ $admin?->name ?? 'مفيش' }}</dd>
+        <dt>الحساب</dt><dd><a class="link" href="{{ route('dashboard.teacher-accounts.show', $teacher) }}">حساب المعلم (الرصيد والاعتمادات)</a></dd>
         <dt>المجالس</dt><dd class="num"><a class="link" href="{{ route('dashboard.councils.index', ['teacher' => $teacher->id]) }}">{{ $teacher->taught_councils_count }}</a></dd>
       </dl>
     </section>

@@ -41,6 +41,10 @@ class DecidePostponement
                 throw ValidationException::withMessages(['request' => 'الحلقة بدأت. القرار عند الأدمن.']);
             }
 
+            if ($accept) {
+                $halaqa->assertNotLocked('request');      // accepting changes the halaqa's attendance
+            }
+
             $before = ['status' => 'pending'];
             $request->fill(['status' => $accept ? PostponementStatus::Accepted : PostponementStatus::Rejected, 'decided_by' => $by->id, 'decided_at' => now()]);
 

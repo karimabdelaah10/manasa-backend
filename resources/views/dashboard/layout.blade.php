@@ -66,7 +66,8 @@
             <em class="badge">{{ $alertCount }}</em>
           @endif
         </a>
-        <span class="nav-soon"><svg viewBox="0 0 24 24"><path d="M3 7h18v12H3zM3 11h18M7 15h3"/></svg>الحسابات <i>قريبًا</i></span>
+        <a href="{{ route('dashboard.teacher-accounts.index') }}" @class(['on' => request()->routeIs('dashboard.teacher-accounts.*')])>
+          <svg viewBox="0 0 24 24"><path d="M3 7h18v12H3zM3 11h18M7 15h3"/></svg>حسابات المعلمين</a>
       </nav>
       <div class="me">
         <span class="av">{{ mb_substr(auth()->user()->name, 0, 1) }}</span>
@@ -120,7 +121,7 @@
       @endif
       <li><a href="{{ route('dashboard.councils.index') }}">المجالس<svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></a></li>
       <li><a href="{{ route('dashboard.halaqas.index') }}"><span>الحلقات@if($alertCount > 0) <em class="badge">{{ $alertCount }}</em>@endif</span><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></a></li>
-      <li><span class="mm-soon">الحسابات <i>قريبًا</i></span></li>
+      <li><a href="{{ route('dashboard.teacher-accounts.index') }}">حسابات المعلمين<svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></a></li>
     </ul>
     <div class="menu-actions">
       <div class="mm-user">
