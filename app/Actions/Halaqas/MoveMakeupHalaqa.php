@@ -82,7 +82,7 @@ class MoveMakeupHalaqa
     }
 
     /**
-     * The teacher's other halaqas (any council, any status but cancelled) that overlap [start, start + minutes).
+     * The teacher's other halaqas (any council) that will happen or happened (scheduled or held; not cancelled, not held, postponed) and overlap [start, start + minutes).
      * $ignore: the make-up itself and the halaqa it replaces.
      *
      * @return Collection<int, Halaqa>
@@ -95,7 +95,7 @@ class MoveMakeupHalaqa
         // starts before our end; the day before bounds the scan, the exact end of each one is checked below
         return Halaqa::with('council')
             ->whereHas('council', fn ($q) => $q->where('teacher_id', $teacherId))
-            ->where('status', '!=', HalaqaStatus::Cancelled->value)
+            ->whereIn('status', [HalaqaStatus::Scheduled->value, HalaqaStatus::Held->value])
             ->whereNotIn('id', $ignore)
             ->where('scheduled_at', '<', $end->format('Y-m-d H:i:s'))
             ->where('scheduled_at', '>', $start->copy()->subDay()->format('Y-m-d H:i:s'))

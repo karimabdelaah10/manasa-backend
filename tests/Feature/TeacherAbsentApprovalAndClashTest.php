@@ -212,6 +212,45 @@ class TeacherAbsentApprovalAndClashTest extends TestCase
         $this->assertSame('2026-12-30 14:00:00', $this->stored($makeup));
     }
 
+    public function test_a_not_held_halaqa_is_not_a_clash(): void
+    {
+        [, , $hs] = $this->world();
+        app(ReportHalaqa::class)($hs[0], $this->teacher, false, [], 'teacher');
+        $makeup = Halaqa::where('makeup_of_id', $hs[0]->id)->sole();
+        $this->otherHalaqa('2026-12-30 14:00:00', 'not_held');
+
+        app(MoveMakeupHalaqa::class)($makeup, $this->admin, Carbon::parse('2026-12-30 14:00:00', 'UTC'));
+
+        $this->assertSame('2026-12-30 14:00:00', $this->stored($makeup));
+    }
+
+    public function test_a_postponed_halaqa_is_not_a_clash(): void
+    {
+        [, , $hs] = $this->world();
+        app(ReportHalaqa::class)($hs[0], $this->teacher, false, [], 'teacher');
+        $makeup = Halaqa::where('makeup_of_id', $hs[0]->id)->sole();
+        $this->otherHalaqa('2026-12-30 14:00:00', 'postponed');
+
+        app(MoveMakeupHalaqa::class)($makeup, $this->admin, Carbon::parse('2026-12-30 14:00:00', 'UTC'));
+
+        $this->assertSame('2026-12-30 14:00:00', $this->stored($makeup));
+    }
+
+    public function test_a_held_halaqa_is_a_clash(): void
+    {
+        [, , $hs] = $this->world();
+        app(ReportHalaqa::class)($hs[0], $this->teacher, false, [], 'teacher');
+        $makeup = Halaqa::where('makeup_of_id', $hs[0]->id)->sole();
+        $other = $this->otherHalaqa('2026-12-30 14:00:00', 'held');
+
+        try {
+            app(MoveMakeupHalaqa::class)($makeup, $this->admin, Carbon::parse('2026-12-30 14:00:00', 'UTC'));
+            $this->fail('a held halaqa is a clash');
+        } catch (TeacherTimeClash $e) {
+            $this->assertSame([$other->id], $e->clashes->pluck('id')->all());
+        }
+    }
+
     public function test_back_to_back_halaqas_do_not_clash(): void
     {
         [, , $hs] = $this->world();
