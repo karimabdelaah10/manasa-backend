@@ -34,7 +34,9 @@ class AdminController extends Controller
             ->orderBy('name')
             ->get();
 
-        return view('dashboard.admins.index', compact('admins'));
+        $countries = Country::active()->orderBy('sort')->orderBy('name_ar')->get();
+
+        return view('dashboard.admins.index', compact('admins', 'countries'));
     }
 
     public function create(): View
@@ -60,10 +62,12 @@ class AdminController extends Controller
         ])->header('Cache-Control', 'no-store, private');
     }
 
-    /** an existing active user becomes an admin (found by phone) */
+    /** an existing active user becomes an admin (found by country code + phone) */
     public function promote(AdminActionRequest $request, ChangeAdminRole $role): RedirectResponse
     {
-        $user = User::where('phone', Phone::normalize($request->validated('phone')))
+        $countryCode = Phone::countryCode($request->validated('country_code'));
+        $user = User::where('phone', Phone::normalize($request->validated('phone'), $countryCode))
+            ->when($countryCode !== '', fn ($q) => $q->where('country_code', $countryCode))
             ->whereNull('student_number')->where('status', UserStatus::Active)->first();
         if (! $user) {
             throw ValidationException::withMessages(['phone' => 'مفيش مستخدم مفعّل بالرقم ده.']);

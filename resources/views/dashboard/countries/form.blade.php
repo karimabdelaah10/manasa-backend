@@ -15,6 +15,7 @@
       <label class="field"><span>الاسم بالإنجليزي</span><input name="name_en" value="{{ $v('name_en') }}" required maxlength="80" dir="ltr"></label>
       <label class="field"><span>كود الدولة (ISO) <small class="muted">مثال: EG</small></span><input name="iso2" value="{{ $v('iso2') }}" required maxlength="2" dir="ltr" style="text-transform:uppercase"></label>
       <label class="field"><span>كود الموبايل <small class="muted">مثال: +20</small></span><input name="phone_code" value="{{ $v('phone_code') }}" required maxlength="8" dir="ltr" inputmode="tel"></label>
+      <label class="field"><span>طول رقم الموبايل <small class="muted">من غير كود الدولة وصفر البداية، مثال مصر: 10. سيبه فاضي لو مش محدد</small></span><input name="phone_length" type="number" min="4" max="15" value="{{ $v('phone_length') }}" dir="ltr" inputmode="numeric"></label>
       <label class="field cn-wide"><span>المنطقة الزمنية <small class="muted">اكتب للبحث، مثال: Africa/Cairo</small></span>
         <input name="timezone" value="{{ $v('timezone') }}" required list="tz-list" dir="ltr" autocomplete="off">
         <datalist id="tz-list">@foreach($timezones as $tz)<option value="{{ $tz }}">@endforeach</datalist></label>

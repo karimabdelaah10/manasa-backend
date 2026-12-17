@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Dashboard;
 
 use App\Http\Controllers\Controller;
+use App\Models\Country;
 use App\Models\User;
 use App\Support\Phone;
 use Illuminate\Http\RedirectResponse;
@@ -16,7 +17,9 @@ class AuthController extends Controller
 {
     public function show(): View
     {
-        return view('dashboard.auth.login');
+        return view('dashboard.auth.login', [
+            'countries' => Country::active()->orderBy('sort')->orderBy('name_ar')->get(),
+        ]);
     }
 
     public function login(Request $request): RedirectResponse

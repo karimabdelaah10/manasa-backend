@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Country extends Model
 {
     protected $fillable = [
-        'name_ar', 'name_en', 'iso2', 'phone_code', 'currency_code', 'currency_name_ar',
+        'name_ar', 'name_en', 'iso2', 'phone_code', 'phone_length', 'currency_code', 'currency_name_ar',
         'currency_symbol', 'timezone', 'is_active', 'sort',
     ];
 

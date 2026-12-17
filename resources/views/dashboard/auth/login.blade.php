@@ -15,10 +15,10 @@
     <h1>لوحة التحكم</h1>
     <p class="muted">للإدارة فقط. ادخل برقم موبايلك وكلمة المرور.</p>
     @if($errors->any())<div class="flash err">{{ $errors->first() }}</div>@endif
-    <label class="field">
-      <span>رقم الموبايل</span>
-      <input name="phone" type="tel" inputmode="tel" value="{{ old('phone') }}" required autofocus autocomplete="username" dir="ltr">
-    </label>
+    <div class="field">
+      <label for="login-phone">رقم الموبايل</label>
+      @include('dashboard.partials.phone-input', ['id' => 'login-phone', 'countries' => $countries, 'autofocus' => true, 'autocomplete' => 'username'])
+    </div>
     <label class="field">
       <span>كلمة المرور</span>
       <input name="password" type="password" required autocomplete="current-password" dir="ltr">

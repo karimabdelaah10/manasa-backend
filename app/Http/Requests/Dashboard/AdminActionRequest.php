@@ -19,7 +19,10 @@ class AdminActionRequest extends FormRequest
     public function rules(): array
     {
         return match ($this->route()->getName()) {
-            'dashboard.admins.promote' => ['phone' => ['required', 'string', 'min:7', 'max:20']],
+            'dashboard.admins.promote' => [
+                'phone' => ['required', 'string', 'min:7', 'max:20'],
+                'country_code' => ['nullable', 'string', 'max:6'],   // optional: without it the phone alone is matched
+            ],
             'dashboard.admins.assign' => [
                 'teachers' => ['required', 'array', 'min:1'],
                 'teachers.*' => ['integer', 'exists:users,id'],

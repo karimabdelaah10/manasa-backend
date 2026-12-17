@@ -109,6 +109,12 @@ h1, h2 { font-family: var(--f-display); font-weight: 600; margin: 0; }
 .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; font-weight: 500; font-size: 14px; }
 .field input, .field textarea { font: inherit; font-weight: 400; border: 1px solid var(--line); background: #FFFDF8; border-radius: 11px; padding: 11px 13px; color: var(--ink); transition: border-color .2s, box-shadow .2s; }
 .field input:focus, .field textarea:focus { outline: 0; border-color: var(--gold); box-shadow: 0 0 0 3px rgba(201, 162, 74, .22); }
+/* phone: number + country-code select (same order and look as the frontend login) */
+.ph-control { position: relative; display: flex; align-items: stretch; border: 1px solid var(--line); background: #FFFDF8; border-radius: 11px; transition: border-color .2s, box-shadow .2s; }
+.ph-control:focus-within { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(201, 162, 74, .22); }
+.field .ph-control input { flex: 1; min-width: 0; border: 0; background: none; box-shadow: none; border-radius: 0; text-align: right; letter-spacing: .02em; }
+.field .ph-control select { flex: none; width: auto; max-width: 48%; border: 0; border-inline-start: 1px solid var(--line); border-radius: 0; background: none; direction: ltr; font-variant-numeric: tabular-nums; cursor: pointer; }
+.field .ph-control select:focus { box-shadow: none; }
 .check { display: flex; gap: 8px; align-items: center; margin-bottom: 18px; font-size: 14px; color: var(--muted); }
 .check input { accent-color: var(--deep); }
 
@@ -647,3 +653,8 @@ a.stat:not(.accent):hover { transform: translateY(-2px); }
 .clash-warn ul { margin: 8px 0 12px; padding-inline-start: 20px; }
 .clash-warn .check { display: flex; align-items: center; gap: 10px; font-weight: 600; min-height: 44px; }
 .clash-warn .check input { width: 20px; height: 20px; accent-color: var(--gold); }
+
+/* phone + country code on phones: 16px stops iOS zooming, 44px touch height */
+@media (max-width: 1080px) {
+  .field .ph-control input, .field .ph-control select { font-size: 16px; min-height: 48px; }
+}

@@ -13,7 +13,7 @@ use Illuminate\View\View;
 /** super admin only (the route group carries EnsureSuperAdmin) */
 class CountryController extends Controller
 {
-    private const AUDIT_FIELDS = ['name_ar', 'name_en', 'iso2', 'phone_code', 'currency_code', 'currency_name_ar', 'currency_symbol', 'timezone', 'is_active', 'sort'];
+    private const AUDIT_FIELDS = ['name_ar', 'name_en', 'iso2', 'phone_code', 'phone_length', 'currency_code', 'currency_name_ar', 'currency_symbol', 'timezone', 'is_active', 'sort'];
 
     public function index(): View
     {
@@ -100,6 +100,7 @@ class CountryController extends Controller
             'name_en' => ['required', 'string', 'max:80'],
             'iso2' => ['required', 'regex:/^[A-Z]{2}$/', Rule::unique('countries', 'iso2')->ignore($country)],
             'phone_code' => ['required', 'regex:/^\+[0-9]{1,6}$/'],
+            'phone_length' => ['nullable', 'integer', 'min:4', 'max:15'],
             'currency_code' => ['required', 'regex:/^[A-Z]{3}$/'],
             'currency_name_ar' => ['required', 'string', 'max:60'],
             'currency_symbol' => ['required', 'string', 'max:12'],
@@ -107,7 +108,7 @@ class CountryController extends Controller
             'sort' => ['nullable', 'integer', 'min:0', 'max:65535'],
         ], [], [
             'name_ar' => 'الاسم بالعربي', 'name_en' => 'الاسم بالإنجليزي', 'iso2' => 'كود الدولة (ISO)',
-            'phone_code' => 'كود الموبايل', 'currency_code' => 'كود العملة', 'currency_name_ar' => 'اسم العملة',
+            'phone_code' => 'كود الموبايل', 'phone_length' => 'طول رقم الموبايل', 'currency_code' => 'كود العملة', 'currency_name_ar' => 'اسم العملة',
             'currency_symbol' => 'رمز العملة', 'timezone' => 'المنطقة الزمنية', 'sort' => 'الترتيب',
         ]);
 

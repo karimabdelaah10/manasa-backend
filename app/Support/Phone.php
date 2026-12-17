@@ -2,6 +2,8 @@
 
 namespace App\Support;
 
+use App\Models\Country;
+
 /**
  * One rule for every phone in the system (applications, login, dashboard, "is this phone free"):
  * the national number, Latin digits only, no leading zeros. The country code is kept in its own column,
@@ -21,15 +23,30 @@ class Phone
         $code = self::digits($countryCode);
 
         if ($code !== '') {
+            $length = self::nationalLength($code);
             foreach (['00'.$code, $code] as $prefix) {
-                if (str_starts_with($digits, $prefix) && strlen($digits) > strlen($prefix)) {
-                    $digits = substr($digits, strlen($prefix));
+                if (! str_starts_with($digits, $prefix) || strlen($digits) <= strlen($prefix)) {
+                    continue;
+                }
+                $rest = substr($digits, strlen($prefix));
+                // the code is cut only when what is left is a full national number: 2012345678 with +20 is a
+                // 10-digit Egyptian number that happens to start with 20, 201011112222 is the code plus the number
+                if ($length === null || strlen(ltrim($rest, '0')) === $length) {
+                    $digits = $rest;
                     break;
                 }
             }
         }
 
         return ltrim($digits, '0');
+    }
+
+    /** the national length set on the country with this phone code (digits only code, e.g. "20"); null when none is set */
+    private static function nationalLength(string $code): ?int
+    {
+        $length = Country::where('phone_code', '+'.$code)->whereNotNull('phone_length')->value('phone_length');
+
+        return $length === null ? null : (int) $length;
     }
 
     /** a country code in the stored shape: "+20" (also from "20", "0020" or " + 20 "); empty string when none is given */

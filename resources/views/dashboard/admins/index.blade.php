@@ -30,8 +30,9 @@
   <div class="card-head"><h2>تحويل مستخدم موجود لأدمن</h2></div>
   <form method="post" action="{{ route('dashboard.admins.promote') }}" class="inline-form">
     @csrf
-    <label class="field"><span>رقم موبايل المستخدم <small class="muted">لازم يكون حساب مفعّل</small></span>
-      <input name="phone" value="{{ old('phone') }}" required dir="ltr" inputmode="tel" maxlength="20"></label>
+    <div class="field"><label for="promote-phone">رقم موبايل المستخدم <small class="muted">لازم يكون حساب مفعّل</small></label>
+      @include('dashboard.partials.phone-input', ['id' => 'promote-phone', 'countries' => $countries])
+    </div>
     <button class="btn gold">تحويل لأدمن</button>
   </form>
 </section>
