@@ -2,6 +2,7 @@ FROM karimabdelaah/php8.3-fullstack:fpm
 
 WORKDIR /var/www
 COPY core/. /var/www/
+RUN mkdir -p storage/app/public storage/app/private storage/framework/cache storage/framework/sessions storage/framework/views storage/logs bootstrap/cache
 
 ############################# scripts #############################
 COPY scripts/entrypoint.sh /tmp/entrypoint.sh

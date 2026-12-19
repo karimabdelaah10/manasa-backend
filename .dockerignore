@@ -4,9 +4,8 @@
 .docker-data
 core/.env
 core/vendor
+core/storage
+core/bootstrap/cache
+core/public/storage
 core/node_modules
-core/storage/logs/*
-core/storage/framework/cache/*
-core/storage/framework/sessions/*
-core/storage/framework/views/*
 *.md
