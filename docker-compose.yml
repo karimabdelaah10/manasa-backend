@@ -1,60 +1,60 @@
-# Local and the server (one-server deploy: git pull + docker compose up -d --build).
-# The Laravel project lives in ./core; Laravel's own settings are in core/.env.
+# Laravel lives in ./core (its settings: core/.env). Docker settings: the root .env.
 services:
   app:
+    env_file: .env
     build:
       context: .
-      dockerfile: Dockerfile
-      args:
-        UID: ${UID:-1000}
-        GID: ${GID:-1000}
+      dockerfile: .docker/Dockerfile
+    volumes:
+      - ./core:/var/www
+      - ./.docker/php/php.ini:/usr/local/etc/php/conf.d/php-overrides.ini
+    working_dir: /var/www
     container_name: ${APP_CONTAINER_NAME:-manasa-app}
     restart: unless-stopped
-    volumes:
-      - ./core:/var/www/app
     depends_on:
-      mysql:
-        condition: service_healthy
-      redis:
-        condition: service_started
+      - mysql
+      - redis
+    networks:
+      - manasa-network
 
   nginx:
-    image: nginx:1.27-alpine
-    container_name: ${NGINX_CONTAINER_NAME:-manasa-nginx}
+    image: nginx:alpine
+    container_name: ${MAIN_NGINX_CONTAINER_NAME:-manasa-nginx}
     restart: unless-stopped
     ports:
-      - "${APP_PORT:-8085}:80"
+      - "${MAIN_NGINX_PORT:-8085}:80"
     volumes:
-      - ./core:/var/www/app:ro
-      - ./.docker/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
-    depends_on: [app]
+      - ./core:/var/www
+      - ./.docker/nginx:/etc/nginx/conf.d
+    depends_on:
+      - app
+    networks:
+      - manasa-network
 
   mysql:
     image: mysql:8.4
-    container_name: ${MYSQL_CONTAINER_NAME:-manasa-mysql}
+    container_name: ${MAIN_DB_CONTAINER_NAME:-manasa-mysql}
     restart: unless-stopped
-    environment:
-      MYSQL_DATABASE: ${DB_DATABASE:-manasa}
-      MYSQL_USER: ${DB_USERNAME:-manasa}
-      MYSQL_PASSWORD: ${DB_PASSWORD:-secret}
-      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-root}
     ports:
-      - "${DB_FORWARD_PORT:-33066}:3306"
+      - "${MAIN_DB_PORT:-33066}:3306"
     volumes:
-      - mysql-data:/var/lib/mysql
-    healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-p${DB_ROOT_PASSWORD:-root}"]
-      interval: 5s
-      timeout: 5s
-      retries: 20
+      - ./.docker-data/dbdata:/var/lib/mysql
+    environment:
+      MYSQL_DATABASE: ${MAIN_DB_NAME:-manasa}
+      MYSQL_USER: ${MAIN_DB_USER:-manasa}
+      MYSQL_PASSWORD: ${MAIN_DB_PASSWORD:-secret}
+      MYSQL_ROOT_PASSWORD: ${MAIN_DB_ROOT_PASSWORD:-root}
+    networks:
+      - manasa-network
 
   redis:
     image: redis:7-alpine
     container_name: ${REDIS_CONTAINER_NAME:-manasa-redis}
     restart: unless-stopped
-    volumes:
-      - redis-data:/data
+    networks:
+      - manasa-network
 
-volumes:
-  mysql-data:
-  redis-data:
+networks:
+  manasa-network:
+    name: ${NETWORK_NAME:-manasa-network}
+    external: true

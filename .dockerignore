@@ -1,6 +1,7 @@
 .git
 .github
 .env
+.docker-data
 core/.env
 core/vendor
 core/node_modules
@@ -8,5 +9,4 @@ core/storage/logs/*
 core/storage/framework/cache/*
 core/storage/framework/sessions/*
 core/storage/framework/views/*
-core/tests
 *.md

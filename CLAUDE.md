@@ -3,7 +3,7 @@
 ## What this is
 - Backend of the رتّل / أُنس Quran academy: a JWT API for `manasa-frontend` + a Blade admin dashboard at `/dashboard`.
 - Laravel 13, MySQL, Redis, Docker (`docker compose`, app on port 8085).
-- Layout: the Laravel project is in `core/`. Docker files are outside it: `Dockerfile`, `docker-compose.yml`, `.docker/`, `Production/`. Paths below are inside `core/`.
+- Layout: the Laravel project is in `core/`. Docker files are outside it: `.docker/` (Dockerfile, nginx, php, supervisor), `scripts/`, `docker-compose.yml`. Paths below are inside `core/`.
 - Tests: `docker exec manasa-app php artisan test`. One container (`manasa-app`) runs php-fpm, the queue and the scheduler.
 - Business spec: roles, councils (مجالس), halaqas (table `halaqas`, not `sessions`), batches.
 

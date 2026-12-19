@@ -10,31 +10,30 @@ Laravel API for the academy's frontend (`manasa-frontend`) plus the admin dashbo
 ## Layout
 
 ```
-core/                 the Laravel project (app, config, routes, tests, composer.json, .env)
-.docker/              php.ini, nginx/default.conf, supervisor/{local,prod}.conf
-Production/           production image: Dockerfile, entrypoint.sh, fix-permission
-Dockerfile            local image (code mounted from ./core)
-docker-compose.yml    app (php-fpm + queue + scheduler under supervisor), nginx, mysql, redis
-.env                  Docker settings only (ports, container names, DB passwords)
+core/                 the Laravel project (its settings: core/.env)
+.docker/              Dockerfile (base: karimabdelaah/php8.3-fullstack:fpm), nginx/, php/php.ini, supervisor/app.conf
+scripts/              create_env_file.sh, prepare_env.sh, entrypoint.sh, fix_permissions.sh
+.docker-data/         MySQL data (not in git)
+docker-compose.yml    app (php-fpm + queue + scheduler), nginx, mysql, redis on an external network
+.env                  Docker settings only (container names, ports, DB passwords)
 ```
 
 ## Run it
 
 ```bash
-cp .env.example .env               # Docker settings
-cp core/.env.example core/.env     # Laravel settings: SUPER_ADMIN_PHONE / SUPER_ADMIN_PASSWORD, DB_* must match .env
+./scripts/create_env_file.sh                 # root .env (Docker settings)
+docker network create manasa-network         # once
 docker compose up -d --build
-docker compose exec app composer install
-docker compose exec app php artisan key:generate
-docker compose exec app php artisan jwt:secret
-docker compose exec app php artisan migrate --seed
+docker exec -it manasa-app /bin/prepare_env.sh   # composer, core/.env, keys, storage:link, migrate, seed
 ```
 
-The app container runs php-fpm, the queue worker and the scheduler (supervisor). Logs: `docker compose logs -f app`.
+`prepare_env.sh` creates `core/.env` from `core/.env.example` when it is missing: set `SUPER_ADMIN_PHONE` / `SUPER_ADMIN_PASSWORD`, and `DB_*` the same as the root `.env`.
 
-Dashboard: <http://localhost:8085/dashboard>, sign in with the super admin phone and password from `core/.env`.
+The app container runs php-fpm, the queue worker and the scheduler (supervisor). Logs: `core/storage/logs/worker.log`, `scheduler.log`.
 
-Tests (SQLite in memory): `docker compose exec app php artisan test`, or `cd core && php artisan test`.
+Dashboard: <http://localhost:8085/dashboard>.
+
+Tests (SQLite in memory): `docker exec manasa-app php artisan test`.
 
 ## API
 
