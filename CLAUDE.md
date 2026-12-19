@@ -3,6 +3,8 @@
 ## What this is
 - Backend of the رتّل / أُنس Quran academy: a JWT API for `manasa-frontend` + a Blade admin dashboard at `/dashboard`.
 - Laravel 13, MySQL, Redis, Docker (`docker compose`, app on port 8085).
+- Layout: the Laravel project is in `core/`. Docker files are outside it: `Dockerfile`, `docker-compose.yml`, `.docker/`, `Production/`. Paths below are inside `core/`.
+- Tests: `docker exec manasa-app php artisan test`. One container (`manasa-app`) runs php-fpm, the queue and the scheduler.
 - Business spec: roles, councils (مجالس), halaqas (table `halaqas`, not `sessions`), batches.
 
 ## Ask Karim before any decision
@@ -15,9 +17,9 @@ Desktop (above 1080px): the sidebar.
 Reference: `manasa-frontend/css/app.css` ("Phones"), `css/header.css` (`.tabbar`, `.mobile-menu`), `js/app.js`, `js/header.js`. Read it, do not edit it.
 
 ## Motion
-Use the platform's motion from `public/js/fx/`. These are copies of the frontend files: never edit them
+Use the platform's motion from `core/public/js/fx/`. These are copies of the frontend files: never edit them
 (`symbols.js`, `sparkle.js`, `pageturn.js`, `logo-waves.js`, `transitions.js`, `gsap.min.js`).
-Our additions go in `public/js/fx/dashboard.js` and `public/css/dashboard.css`.
+Our additions go in `core/public/js/fx/dashboard.js` and `core/public/css/dashboard.css`.
 
 ## Design
 - Tokens: navy `#0F2A44`, gold `#C9A24A`, cream `#F7F3EA`.

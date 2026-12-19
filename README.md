@@ -7,10 +7,22 @@ Laravel API for the academy's frontend (`manasa-frontend`) plus the admin dashbo
 - **Roles:** `spatie/laravel-permission` — super_admin, admin, teacher, student, guardian
 - **Stack:** PHP 8.3 · MySQL 8.4 · Redis · Nginx, all in Docker
 
+## Layout
+
+```
+core/                 the Laravel project (app, config, routes, tests, composer.json, .env)
+.docker/              php.ini, nginx/default.conf, supervisor/{local,prod}.conf
+Production/           production image: Dockerfile, entrypoint.sh, fix-permission
+Dockerfile            local image (code mounted from ./core)
+docker-compose.yml    app (php-fpm + queue + scheduler under supervisor), nginx, mysql, redis
+.env                  Docker settings only (ports, container names, DB passwords)
+```
+
 ## Run it
 
 ```bash
-cp .env.example .env          # set SUPER_ADMIN_PHONE / SUPER_ADMIN_PASSWORD
+cp .env.example .env               # Docker settings
+cp core/.env.example core/.env     # Laravel settings: SUPER_ADMIN_PHONE / SUPER_ADMIN_PASSWORD, DB_* must match .env
 docker compose up -d --build
 docker compose exec app composer install
 docker compose exec app php artisan key:generate
@@ -18,9 +30,11 @@ docker compose exec app php artisan jwt:secret
 docker compose exec app php artisan migrate --seed
 ```
 
-Dashboard: <http://localhost:8085/dashboard>, sign in with the super admin phone and password from `.env`.
+The app container runs php-fpm, the queue worker and the scheduler (supervisor). Logs: `docker compose logs -f app`.
 
-Tests (SQLite in memory, no Docker needed): `php artisan test`
+Dashboard: <http://localhost:8085/dashboard>, sign in with the super admin phone and password from `core/.env`.
+
+Tests (SQLite in memory): `docker compose exec app php artisan test`, or `cd core && php artisan test`.
 
 ## API
 

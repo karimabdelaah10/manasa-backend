@@ -1,63 +1,37 @@
+# Local and the server (one-server deploy: git pull + docker compose up -d --build).
+# The Laravel project lives in ./core; Laravel's own settings are in core/.env.
 services:
   app:
     build:
       context: .
-      dockerfile: docker/php/Dockerfile
+      dockerfile: Dockerfile
       args:
         UID: ${UID:-1000}
         GID: ${GID:-1000}
-    container_name: manasa-app
+    container_name: ${APP_CONTAINER_NAME:-manasa-app}
     restart: unless-stopped
     volumes:
-      - ./:/var/www/app
+      - ./core:/var/www/app
     depends_on:
       mysql:
         condition: service_healthy
       redis:
         condition: service_started
 
-  queue:
-    build:
-      context: .
-      dockerfile: docker/php/Dockerfile
-      args:
-        UID: ${UID:-1000}
-        GID: ${GID:-1000}
-    container_name: manasa-queue
-    restart: unless-stopped
-    command: php artisan queue:work --tries=3
-    volumes:
-      - ./:/var/www/app
-    depends_on: [app]
-
-  scheduler:
-    build:
-      context: .
-      dockerfile: docker/php/Dockerfile
-      args:
-        UID: ${UID:-1000}
-        GID: ${GID:-1000}
-    container_name: manasa-scheduler
-    restart: unless-stopped
-    command: php artisan schedule:work
-    volumes:
-      - ./:/var/www/app
-    depends_on: [app]
-
   nginx:
     image: nginx:1.27-alpine
-    container_name: manasa-nginx
+    container_name: ${NGINX_CONTAINER_NAME:-manasa-nginx}
     restart: unless-stopped
     ports:
       - "${APP_PORT:-8085}:80"
     volumes:
-      - ./:/var/www/app:ro
-      - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./core:/var/www/app:ro
+      - ./.docker/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
     depends_on: [app]
 
   mysql:
     image: mysql:8.4
-    container_name: manasa-mysql
+    container_name: ${MYSQL_CONTAINER_NAME:-manasa-mysql}
     restart: unless-stopped
     environment:
       MYSQL_DATABASE: ${DB_DATABASE:-manasa}
@@ -76,7 +50,7 @@ services:
 
   redis:
     image: redis:7-alpine
-    container_name: manasa-redis
+    container_name: ${REDIS_CONTAINER_NAME:-manasa-redis}
     restart: unless-stopped
     volumes:
       - redis-data:/data
