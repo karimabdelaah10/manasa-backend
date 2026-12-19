@@ -8,7 +8,9 @@ use App\Http\Controllers\Dashboard\AuthController;
 use App\Http\Controllers\Dashboard\AlertController;
 use App\Http\Controllers\Dashboard\CouncilController;
 use App\Http\Controllers\Dashboard\HalaqaController;
+use App\Http\Controllers\Dashboard\PasswordController;
 use App\Http\Controllers\Dashboard\PostponementController;
+use App\Http\Middleware\AuthenticateWebSession;
 use App\Models\Alert;
 use App\Models\Halaqa;
 use App\Models\PostponementRequest;
@@ -53,8 +55,10 @@ Route::prefix('dashboard')->name('dashboard.')->group(function () {
         Route::post('login', [AuthController::class, 'login'])->middleware('throttle:10,1');
     });
 
-    Route::middleware(['auth', EnsureDashboardAccess::class])->group(function () {
+    Route::middleware(['auth', AuthenticateWebSession::class, EnsureDashboardAccess::class])->group(function () {
         Route::post('logout', [AuthController::class, 'logout'])->name('logout');
+        Route::get('password', [PasswordController::class, 'edit'])->name('password.edit');
+        Route::put('password', [PasswordController::class, 'update'])->middleware('throttle:5,1')->name('password.update');
         Route::get('/', HomeController::class)->name('home');
 
         Route::middleware(EnsureSuperAdmin::class)->prefix('countries')->name('countries.')->group(function () {

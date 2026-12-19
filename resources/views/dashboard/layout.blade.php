@@ -72,6 +72,7 @@
       <div class="me">
         <span class="av">{{ mb_substr(auth()->user()->name, 0, 1) }}</span>
         <span><b>{{ auth()->user()->name }}</b><small>{{ auth()->user()->isSuperAdmin() ? 'سوبر أدمن' : 'أدمن' }}</small></span>
+        <a class="icon" href="{{ route('dashboard.password.edit') }}" title="تغيير كلمة السر" aria-label="تغيير كلمة السر"><svg viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3M14 9l2 2"/></svg></a>
         <form method="post" action="{{ route('dashboard.logout') }}">@csrf
           <button class="icon" title="تسجيل الخروج" aria-label="تسجيل الخروج"><svg viewBox="0 0 24 24"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/></svg></button>
         </form>
@@ -122,6 +123,7 @@
       <li><a href="{{ route('dashboard.councils.index') }}">المجالس<svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></a></li>
       <li><a href="{{ route('dashboard.halaqas.index') }}"><span>الحلقات@if($alertCount > 0) <em class="badge">{{ $alertCount }}</em>@endif</span><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></a></li>
       <li><a href="{{ route('dashboard.teacher-accounts.index') }}">حسابات المعلمين<svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></a></li>
+      <li><a href="{{ route('dashboard.password.edit') }}">تغيير كلمة السر<svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></a></li>
     </ul>
     <div class="menu-actions">
       <div class="mm-user">

@@ -15,7 +15,14 @@ class EnsureActiveAccount
 {
     public function handle(Request $request, Closure $next): Response
     {
-        $refusal = auth('api')->user()?->status->apiRefusal();
+        $user = auth('api')->user();
+
+        // issued before the last password change (the family changed it): sign in again
+        if ($user && auth('api')->getToken() && $user->tokenIsStale((int) auth('api')->payload()->get('iat'))) {
+            return response()->json(['message' => 'الجلسة انتهت. سجّل دخول من جديد.'], 401);
+        }
+
+        $refusal = $user?->status->apiRefusal();
 
         if ($refusal) {
             try {

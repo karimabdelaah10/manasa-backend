@@ -38,6 +38,7 @@ class User extends Authenticatable implements JWTSubject
             'hourly_rate' => 'decimal:2',
             'status' => UserStatus::class,
             'password' => 'hashed',
+            'password_changed_at' => 'datetime',
         ];
     }
 
@@ -61,6 +62,12 @@ class User extends Authenticatable implements JWTSubject
     public function getJWTCustomClaims(): array
     {
         return ['roles' => $this->getRoleNames()->values()->all()];
+    }
+
+    /** a token issued (iat) before the last password change is no longer good */
+    public function tokenIsStale(int $issuedAt): bool
+    {
+        return $this->password_changed_at !== null && $issuedAt < $this->password_changed_at->getTimestamp();
     }
 
     /* ---- relations ---- */

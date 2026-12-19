@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Actions\Users\ChangeOwnPassword;
 use App\Enums\Role;
 use App\Enums\UserStatus;
 use App\Http\Controllers\Controller;
@@ -81,6 +82,13 @@ class AuthController extends Controller
             return response()->json(['message' => 'الجلسة انتهت. سجّل دخول من جديد.'], 401);
         }
 
+        // a refresh keeps the original iat, so a token from before a password change cannot be renewed
+        if ($user->tokenIsStale((int) $guard->payload()->get('iat'))) {
+            $guard->invalidate();
+
+            return response()->json(['message' => 'الجلسة انتهت. سجّل دخول من جديد.'], 401);
+        }
+
         if ($refusal = $user->status->apiRefusal()) {
             $guard->invalidate();   // the fresh token is of no use to a not-active account
 
@@ -88,6 +96,33 @@ class AuthController extends Controller
         }
 
         return $this->tokenResponse($token, $user);
+    }
+
+    /**
+     * One password per family: the guardian and the children change together. Every token issued before now
+     * stops working (see User::tokenIsStale); the caller gets a fresh one and stays signed in.
+     */
+    public function changePassword(Request $request, ChangeOwnPassword $change): JsonResponse
+    {
+        $data = $request->validate([
+            'current_password' => ['required', 'string'],
+            'password' => ['required', 'string', 'min:8', 'confirmed'],
+        ]);
+
+        $user = $request->user('api');
+        $accounts = $change($user, $data['current_password'], $data['password']);
+
+        $guard = auth('api');
+        $guard->invalidate();   // the token that made this call
+        $token = $guard->login($user->fresh());
+
+        return response()->json([
+            'message' => 'كلمة السر اتغيّرت.',
+            'accounts_changed' => $accounts,
+            'access_token' => $token,
+            'token_type' => 'bearer',
+            'expires_in' => $guard->factory()->getTTL() * 60,
+        ]);
     }
 
     public function logout(): JsonResponse

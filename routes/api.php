@@ -25,6 +25,7 @@ Route::prefix('v1')->group(function () {
         // every other authenticated call needs an active account (put new API routes here)
         Route::middleware(EnsureActiveAccount::class)->group(function () {
             Route::get('auth/me', [AuthController::class, 'me']);
+            Route::post('auth/password', [AuthController::class, 'changePassword'])->middleware('throttle:5,1');
 
             // alerts for anyone (renewal for the teacher, a new request for the teacher...)
             Route::get('alerts', [AlertController::class, 'index']);
