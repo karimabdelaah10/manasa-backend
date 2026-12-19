@@ -10,6 +10,15 @@ wait_for_db() {
 }
 echo "in entrypoint.sh"
 
+# a fresh checkout has no vendor/ (the ./core mount hides the image's copy)
+if [ ! -f vendor/autoload.php ]; then
+  echo "vendor/ missing: composer install"
+  if grep -q '^APP_ENV=production' .env 2>/dev/null; then
+    composer install --no-interaction --prefer-dist --optimize-autoloader --no-dev
+  else
+    composer install --no-interaction --prefer-dist --optimize-autoloader
+  fi
+fi
 /bin/fix_permissions.sh
 wait_for_db && php artisan migrate --force
 # cache only in production (a cached config makes local tests ignore phpunit.xml)
