@@ -12,8 +12,10 @@ services:
     container_name: ${APP_CONTAINER_NAME:-manasa-app}
     restart: unless-stopped
     depends_on:
-      - mysql
-      - redis
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_started
     networks:
       - manasa-network
 
@@ -44,6 +46,11 @@ services:
       MYSQL_USER: ${MAIN_DB_USER:-manasa}
       MYSQL_PASSWORD: ${MAIN_DB_PASSWORD:-secret}
       MYSQL_ROOT_PASSWORD: ${MAIN_DB_ROOT_PASSWORD:-root}
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-p${MAIN_DB_ROOT_PASSWORD:-root}"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
     networks:
       - manasa-network
 
