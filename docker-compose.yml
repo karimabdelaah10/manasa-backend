@@ -24,7 +24,7 @@ services:
     container_name: ${MAIN_NGINX_CONTAINER_NAME:-ratel-nginx}
     restart: unless-stopped
     ports:
-      - "${MAIN_NGINX_PORT:-8085}:80"
+      - "${BIND_IP:-127.0.0.1}:${MAIN_NGINX_PORT:-8085}:80"
     volumes:
       - ./core:/var/www
       - ./.docker/nginx:/etc/nginx/conf.d
@@ -38,7 +38,7 @@ services:
     container_name: ${MAIN_DB_CONTAINER_NAME:-ratel-mysql}
     restart: unless-stopped
     ports:
-      - "${MAIN_DB_PORT:-33066}:3306"
+      - "127.0.0.1:${MAIN_DB_PORT:-33066}:3306"
     volumes:
       - ./.docker-data/dbdata:/var/lib/mysql
     environment:
