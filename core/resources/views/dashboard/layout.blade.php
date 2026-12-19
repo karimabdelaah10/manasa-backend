@@ -13,10 +13,10 @@
     /* the loader is up before the first paint when arriving from another dashboard page, or on the first open */
     (function () {
       try {
-        var r = document.documentElement, nv = sessionStorage.getItem('manasa:nav');
-        if (nv) { r.classList.add('is-entering'); r.dataset.navFrom = nv; sessionStorage.removeItem('manasa:nav'); }
-        else if (!sessionStorage.getItem('manasa:dash-seen')) r.classList.add('is-entering');
-        sessionStorage.setItem('manasa:dash-seen', '1');
+        var r = document.documentElement, nv = sessionStorage.getItem('ratel:nav');
+        if (nv) { r.classList.add('is-entering'); r.dataset.navFrom = nv; sessionStorage.removeItem('ratel:nav'); }
+        else if (!sessionStorage.getItem('ratel:dash-seen')) r.classList.add('is-entering');
+        sessionStorage.setItem('ratel:dash-seen', '1');
       } catch (e) {}
     })();
   </script>
@@ -99,7 +99,7 @@
       <main>@yield('content')</main>
     </div>
   </div>
-  {{-- phones: floating tab bar + the full "المزيد" menu (same pattern as manasa-frontend) --}}
+  {{-- phones: floating tab bar + the full "المزيد" menu (same pattern as ratel-frontend) --}}
   <nav class="tabbar" aria-label="التنقل" data-tabbar>
     <a class="tab" href="{{ route('dashboard.home') }}" @if(request()->routeIs('dashboard.home')) aria-current="page" @endif>
       <svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1z"/></svg>الرئيسية</a>

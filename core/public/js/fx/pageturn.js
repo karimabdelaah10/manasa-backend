@@ -9,7 +9,7 @@
    One light loop drives every logo, only while a page is turning;
    logos off screen or in a hidden tab wait for their next turn.
    ========================================================= */
-window.Manasa = window.Manasa || {};
+window.Ratel = window.Ratel || {};
 
 (function (M) {
   'use strict';
@@ -134,4 +134,4 @@ window.Manasa = window.Manasa || {};
   document.addEventListener('DOMContentLoaded', function () {
     scan(document);
   });
-})(window.Manasa);
+})(window.Ratel);

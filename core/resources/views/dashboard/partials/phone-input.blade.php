@@ -1,4 +1,4 @@
-{{-- number + country-code select, same order and look as manasa-frontend/login.html (+20 is the default) --}}
+{{-- number + country-code select, same order and look as ratel-frontend/login.html (+20 is the default) --}}
 @php
   $selected = old('country_code', '+20');
   $hasSelected = $countries->contains(fn ($c) => $c->phone_code === $selected);

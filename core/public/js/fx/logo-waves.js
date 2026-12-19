@@ -5,7 +5,7 @@
    moving like a live recitation equalizer.
    Coordinates are in the logo image's 1024×1024 space.
    ========================================================= */
-window.Manasa = window.Manasa || {};
+window.Ratel = window.Ratel || {};
 
 (function (M) {
   'use strict';
@@ -70,4 +70,4 @@ window.Manasa = window.Manasa || {};
   }
 
   M.Waves = { init: init };
-})(window.Manasa);
+})(window.Ratel);

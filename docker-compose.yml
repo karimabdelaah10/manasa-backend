@@ -9,7 +9,7 @@ services:
       - ./core:/var/www
       - ./.docker/php/php.ini:/usr/local/etc/php/conf.d/php-overrides.ini
     working_dir: /var/www
-    container_name: ${APP_CONTAINER_NAME:-manasa-app}
+    container_name: ${APP_CONTAINER_NAME:-ratel-app}
     restart: unless-stopped
     depends_on:
       mysql:
@@ -17,11 +17,11 @@ services:
       redis:
         condition: service_started
     networks:
-      - manasa-network
+      - ratel-network
 
   nginx:
     image: nginx:alpine
-    container_name: ${MAIN_NGINX_CONTAINER_NAME:-manasa-nginx}
+    container_name: ${MAIN_NGINX_CONTAINER_NAME:-ratel-nginx}
     restart: unless-stopped
     ports:
       - "${MAIN_NGINX_PORT:-8085}:80"
@@ -31,19 +31,19 @@ services:
     depends_on:
       - app
     networks:
-      - manasa-network
+      - ratel-network
 
   mysql:
     image: mysql:8.4
-    container_name: ${MAIN_DB_CONTAINER_NAME:-manasa-mysql}
+    container_name: ${MAIN_DB_CONTAINER_NAME:-ratel-mysql}
     restart: unless-stopped
     ports:
       - "${MAIN_DB_PORT:-33066}:3306"
     volumes:
       - ./.docker-data/dbdata:/var/lib/mysql
     environment:
-      MYSQL_DATABASE: ${MAIN_DB_NAME:-manasa}
-      MYSQL_USER: ${MAIN_DB_USER:-manasa}
+      MYSQL_DATABASE: ${MAIN_DB_NAME:-ratel}
+      MYSQL_USER: ${MAIN_DB_USER:-ratel}
       MYSQL_PASSWORD: ${MAIN_DB_PASSWORD:-secret}
       MYSQL_ROOT_PASSWORD: ${MAIN_DB_ROOT_PASSWORD:-root}
     healthcheck:
@@ -52,16 +52,16 @@ services:
       timeout: 5s
       retries: 30
     networks:
-      - manasa-network
+      - ratel-network
 
   redis:
     image: redis:7-alpine
-    container_name: ${REDIS_CONTAINER_NAME:-manasa-redis}
+    container_name: ${REDIS_CONTAINER_NAME:-ratel-redis}
     restart: unless-stopped
     networks:
-      - manasa-network
+      - ratel-network
 
 networks:
-  manasa-network:
-    name: ${NETWORK_NAME:-manasa-network}
+  ratel-network:
+    name: ${NETWORK_NAME:-ratel-network}
     external: true

@@ -3,7 +3,7 @@
    in any [data-symbols] layer. Each one draws itself slowly,
    rests, then erases (CSS in css/symbols.css).
    ========================================================= */
-window.Manasa = window.Manasa || {};
+window.Ratel = window.Ratel || {};
 
 (function (M) {
   'use strict';
@@ -177,4 +177,4 @@ window.Manasa = window.Manasa || {};
   }
 
   M.Symbols = { init: init, fill: fill };
-})(window.Manasa);
+})(window.Ratel);

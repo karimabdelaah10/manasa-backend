@@ -4,12 +4,12 @@
    - a text field is left filled and valid
    Used on the login and both application pages.
    ========================================================= */
-window.Manasa = window.Manasa || {};
+window.Ratel = window.Ratel || {};
 
 (function (M) {
   'use strict';
 
-  /* (from manasa-frontend) */
+  /* (from ratel-frontend) */
   var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5l2.6 7.9 7.9 2.6-7.9 2.6L12 22.5l-2.6-7.9L1.5 12l7.9-2.6z"/></svg>';
   var DOT = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6"/></svg>';
@@ -81,4 +81,4 @@ window.Manasa = window.Manasa || {};
 
   M.sparkle = burst;
   document.addEventListener('DOMContentLoaded', function () { init(document); });
-})(window.Manasa);
+})(window.Ratel);

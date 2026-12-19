@@ -1,6 +1,6 @@
-# Manasa backend (رتّل)
+# Ratel backend (رتّل)
 
-Laravel API for the academy's frontend (`manasa-frontend`) plus the admin dashboard.
+Laravel API for the academy's frontend (`ratel-frontend`) plus the admin dashboard.
 
 - **API:** JWT (`php-open-source-saver/jwt-auth`), under `/api/v1`
 - **Dashboard:** Blade at `/dashboard`, for admins and super admins
@@ -22,9 +22,9 @@ docker-compose.yml    app (php-fpm + queue + scheduler), nginx, mysql, redis on 
 
 ```bash
 ./scripts/create_env_file.sh                 # root .env (Docker settings)
-docker network create manasa-network         # once
+docker network create ratel-network         # once
 docker compose up -d --build
-docker exec -it manasa-app /bin/prepare_env.sh   # composer, core/.env, keys, storage:link, migrate, seed
+docker exec -it ratel-app /bin/prepare_env.sh   # composer, core/.env, keys, storage:link, migrate, seed
 ```
 
 `prepare_env.sh` creates `core/.env` from `core/.env.example` when it is missing: set `SUPER_ADMIN_PHONE` / `SUPER_ADMIN_PASSWORD`, and `DB_*` the same as the root `.env`.
@@ -33,7 +33,7 @@ The app container runs php-fpm, the queue worker and the scheduler (supervisor).
 
 Dashboard: <http://localhost:8085/dashboard>.
 
-Tests (SQLite in memory): `docker exec manasa-app php artisan test`.
+Tests (SQLite in memory): `docker exec ratel-app php artisan test`.
 
 ## API
 

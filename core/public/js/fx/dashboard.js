@@ -9,7 +9,7 @@
   'use strict';
 
   var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var phone = window.matchMedia('(max-width: 1080px)');          /* the same breakpoint as manasa-frontend's app shell */
+  var phone = window.matchMedia('(max-width: 1080px)');          /* the same breakpoint as ratel-frontend's app shell */
   var root = document.documentElement;
   function haptic(ms) { if (navigator.vibrate) { try { navigator.vibrate(ms || 8); } catch (e) {} } }
 
@@ -91,7 +91,7 @@
     });
   }
 
-  /* ---------- phones: the "المزيد" tab opens the full menu with a circle reveal from the tab (as manasa-frontend/js/header.js) ---------- */
+  /* ---------- phones: the "المزيد" tab opens the full menu with a circle reveal from the tab (as ratel-frontend/js/header.js) ---------- */
   function moreMenu() {
     var toggle = document.querySelector('[data-menu-toggle]'), menu = document.querySelector('[data-mobile-menu]');
     if (!toggle || !menu) return;
@@ -117,7 +117,7 @@
     document.querySelectorAll('.tabbar a.tab').forEach(function (t) { t.addEventListener('click', function () { haptic(); }); });
   }
 
-  /* ---------- phones: the decision card is a bottom sheet (grab handle, drag down to close, as manasa-frontend's .sheet) ---------- */
+  /* ---------- phones: the decision card is a bottom sheet (grab handle, drag down to close, as ratel-frontend's .sheet) ---------- */
   function decisionSheet() {
     var card = document.getElementById('decision'), fab = document.querySelector('[data-decision-open]'), scrim = document.querySelector('[data-decision-scrim]');
     if (!card || !fab || !scrim || !card.classList.contains('decision')) return;
@@ -393,4 +393,4 @@
     celebrate();
     bursts();
   });
-})(window.Manasa = window.Manasa || {});
+})(window.Ratel = window.Ratel || {});

@@ -1,5 +1,5 @@
 #!/bin/sh
-# First run, inside the app container: docker exec -it manasa-app /bin/prepare_env.sh
+# First run, inside the app container: docker exec -it ratel-app /bin/prepare_env.sh
 echo "in prepare_env.sh"
 cd /var/www
 wait_for_db() {

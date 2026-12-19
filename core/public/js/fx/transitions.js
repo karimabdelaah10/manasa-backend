@@ -1,15 +1,15 @@
 /* =========================================================
-   Loader + page-to-page transition (copied from manasa-frontend, adapted for the dashboard).
+   Loader + page-to-page transition (copied from ratel-frontend, adapted for the dashboard).
    Leaving: the loader (.loader, in each page's markup) rises over
    the page while its count starts climbing, then the next page loads
-   and carries the count on (sessionStorage 'manasa:nav').
+   and carries the count on (sessionStorage 'ratel:nav').
    Arriving: the loader is already up (html.is-entering, set before
    the first paint by the inline script in <head>); the count follows
    what has really loaded (images, fonts, the load event), reaches
    ١٠٠٪ and the loader lifts away.
    M.leave(url) does the same from script (e.g. after login).
    ========================================================= */
-window.Manasa = window.Manasa || {};
+window.Ratel = window.Ratel || {};
 
 (function (M) {
   'use strict';
@@ -54,7 +54,7 @@ window.Manasa = window.Manasa || {};
     l.classList.add('is-in');
     aim(38);
     setTimeout(function () {
-      try { sessionStorage.setItem('manasa:nav', String(Math.max(1, Math.floor(shown)))); } catch (e) {}
+      try { sessionStorage.setItem('ratel:nav', String(Math.max(1, Math.floor(shown)))); } catch (e) {}
       window.location.href = url;
     }, 560);
   }
@@ -83,7 +83,7 @@ window.Manasa = window.Manasa || {};
     shown = 0; target = 0; paint();
     l.classList.add('is-in');
     aim(38);
-    try { sessionStorage.setItem('manasa:nav', '38'); } catch (x) {}
+    try { sessionStorage.setItem('ratel:nav', '38'); } catch (x) {}
   });
 
   /* ---------- arriving ---------- */
@@ -126,4 +126,4 @@ window.Manasa = window.Manasa || {};
     if (l) { l.style.transition = 'none'; l.classList.remove('is-in'); l.classList.add('is-out'); void l.offsetWidth; l.style.transition = ''; }
     root.classList.remove('is-entering');
   });
-})(window.Manasa);
+})(window.Ratel);

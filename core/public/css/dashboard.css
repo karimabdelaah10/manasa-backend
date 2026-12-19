@@ -191,7 +191,7 @@ h1, h2 { font-family: var(--f-display); font-weight: 600; margin: 0; }
 @media (prefers-reduced-motion: reduce) { .login-art .star { animation: none; } }
 
 /* =========================================================
-   Motion from the platform (public/js/fx, copied from manasa-frontend)
+   Motion from the platform (public/js/fx, copied from ratel-frontend)
    ========================================================= */
 :root { --c-deep: var(--deep); --c-deep-2: var(--deep-2); --c-accent: var(--gold); --c-accent-text: #8A6A22; --c-accent-on-deep: #E3C77E;
   --c-wave: #D7AA49; --c-symbol: #C9A24A; --symbol-opacity: .26; --t-theme: .6s; --pt-frame: #B8893A; --pt-edge: #A87B2E; }
@@ -289,7 +289,7 @@ html.is-entering .loader { transition: none; }
 .row-link:hover, .table tbody tr:hover, input, textarea, .decide-fab, .tab-badge { text-shadow: none; }
 
 /* =========================================================
-   App shell on phones (brief 091): same pattern as manasa-frontend
+   App shell on phones (brief 091): same pattern as ratel-frontend
    (css/app.css "Phones", css/header.css .tabbar / .mobile-menu).
    Above 1080px nothing here applies: the desktop keeps its sidebar.
    ========================================================= */
