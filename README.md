@@ -33,6 +33,8 @@ The app container runs php-fpm, the queue worker and the scheduler (supervisor).
 
 Dashboard: <http://localhost:8085/dashboard>.
 
+Demo data (a teacher, a guardian with a boy and a girl, a council with reported and approved halaqas, a postponement request): `docker exec ratel-app php artisan db:seed --class=DemoSeeder`. Logins are printed at the end; the password is `Ratel@2026`.
+
 Tests (SQLite in memory): `docker exec ratel-app php artisan test`.
 
 ## API
