@@ -2,10 +2,10 @@
 cd /var/www
 wait_for_db() {
   i=0
-  until php -r 'try { new PDO("mysql:host=".getenv("DB_HOST").";port=".(getenv("DB_PORT")?:3306), getenv("DB_USERNAME"), getenv("DB_PASSWORD")); exit(0);} catch (Throwable $e) { exit(1);} ' 2>/dev/null \
-     || php artisan db:show >/dev/null 2>&1; do
-    i=$((i+1)); [ $i -ge 60 ] && { echo "database not reachable after 120s"; return 1; }
-    echo "waiting for the database..."; sleep 2
+  until php -r 'require "vendor/autoload.php"; $app = require "bootstrap/app.php"; $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap(); try { Illuminate\Support\Facades\DB::connection()->getPdo(); exit(0); } catch (Throwable $e) { fwrite(STDERR, $e->getMessage()."\n"); exit(1); }' 2>/tmp/db-wait.err; do
+    i=$((i+1))
+    if [ $i -ge 60 ]; then echo "database not reachable after 120s:"; cat /tmp/db-wait.err; return 1; fi
+    echo "waiting for the database... ($(head -c 160 /tmp/db-wait.err))"; sleep 2
   done
 }
 echo "in entrypoint.sh"
