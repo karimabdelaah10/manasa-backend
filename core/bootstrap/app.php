@@ -15,6 +15,9 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->redirectGuestsTo(fn () => route('dashboard.login'));
         $middleware->redirectUsersTo(fn () => route('dashboard.home'));
+        // behind nginx (the host's, then the container's): trust X-Forwarded-Proto so URLs come out as https.
+        // Safe: the app port is published on 127.0.0.1 only, so only the proxies reach it.
+        $middleware->trustProxies(at: '*');
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(
